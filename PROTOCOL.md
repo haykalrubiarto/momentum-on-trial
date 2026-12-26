@@ -86,4 +86,7 @@ Net return, volatility, Sharpe ratio over cash, maximum drawdown and turnover ar
 
 ## Change log
 
-None.
+Clarified while building the engine, before running any strategy on real prices. No rule changed.
+
+- "Skip the most recent month" moves only the end of the window. A 12-month lookback with a skip runs from 12 months ago to 1 month ago, often written 12-1.
+- Every variant and the benchmark start from cash with the decision made on 30 June 2008, so shorter lookbacks get no head start.
