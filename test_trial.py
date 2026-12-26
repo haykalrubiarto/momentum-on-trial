@@ -1,0 +1,47 @@
+import numpy as np
+import pandas as pd
+import pytest
+
+import trial
+
+
+def test_deflated_sharpe_matches_the_published_example():
+    # Bailey and Lopez de Prado (2014): annual Sharpe 2.5, 100 trials with variance 0.5, 1,250 days, skew -3, kurtosis 10
+    sharpes = np.array([-1.0, 1.0] * 50)
+    sharpes *= (0.5 / 250 / sharpes.var(ddof=1)) ** 0.5
+    hurdle = trial.expected_best_sharpe(sharpes, 100)
+    assert hurdle == pytest.approx(0.1132, abs=1e-4)
+    assert trial.deflated_sharpe(2.5 / 250**0.5, hurdle, 1250, -3, 10) == pytest.approx(0.9004, abs=1e-4)
+
+
+def noise(seed, days=800, variants=20):
+    return pd.DataFrame(np.random.default_rng(seed).normal(0, 0.01, (days, variants)))
+
+
+def test_overfitting_probability_separates_luck_from_skill():
+    assert 0.35 < np.mean([trial.overfitting_probability(noise(s), blocks=8) for s in range(60)]) < 0.65
+    skilled = noise(0)
+    skilled[3] += 0.004
+    assert trial.overfitting_probability(skilled) == 0
+
+
+def test_overfitting_probability_matches_a_plain_loop():
+    returns = noise(5, days=101, variants=7)
+    parts, bad = np.array_split(np.arange(101), 4), []
+    for half in trial.combinations(range(4), 2):
+        inside = np.concatenate([parts[i] for i in half])
+        a, b = returns.loc[inside], returns.drop(inside)
+        outside = (b.mean() / b.std()).rank()
+        bad.append(outside[(a.mean() / a.std()).idxmax()] / 8 <= 0.5)
+    assert trial.overfitting_probability(returns, blocks=4) == np.mean(bad)
+
+
+def test_deflated_sharpe_rejects_the_luckiest_of_many():
+    passed = 0
+    for seed in range(40):
+        active = noise(seed, days=1000, variants=50)
+        best = (active.mean() / active.std()).idxmax()
+        per_day = active.mean() / active.std()
+        hurdle = trial.expected_best_sharpe(per_day, 50)
+        passed += trial.deflated_sharpe(per_day[best], hurdle, 1000, active[best].skew(), active[best].kurt() + 3) >= 0.95
+    assert passed <= 4
