@@ -2,6 +2,8 @@
 
 A backtester that tries to prove its own strategy wrong.
 
+**[Explore all 256 strategies on the interactive site](https://haykalrubiarto.github.io/momentum-on-trial/)**
+
 Test 256 versions of a momentum strategy and one of them will look good by luck alone. This project measures how much of the winner's performance is luck, checks the winner on seven years of data that were locked in advance, and keeps following it as new prices arrive.
 
 **Verdict: the evidence does not support momentum here.** The best variant failed all three tests that were set before anything was run.
@@ -59,6 +61,7 @@ python -m pytest        # run the tests
 python trial.py         # 256 variants, 2008-2019
 python locked_test.py   # the winner, 2020-2026
 python chart.py         # the chart above
+python site_data.py     # the numbers behind the website
 ```
 
 Yahoo revises its adjusted prices slightly over time, so your figures may differ in the last digits. The prices are not stored here because they are not mine to redistribute.
@@ -69,6 +72,7 @@ Yahoo revises its adjusted prices slightly over time, so your figures may differ
 | `trial.py` | Selection and the two overfitting tests |
 | `locked_test.py` | The one-time test, with a bootstrap interval |
 | `forward.py` | The live record |
+| `index.html`, `site/` | The interactive website, with its data written by `site_data.py` |
 | `results/` | Every figure quoted above |
 
 The tests check, among other things, that scrambling future prices changes none of the 256 variants' earlier decisions, that the engine matches a separate day-by-day simulation, and that the deflated Sharpe ratio reproduces the example in the original paper.

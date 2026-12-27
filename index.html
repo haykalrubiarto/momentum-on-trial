@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Momentum on trial</title>
+<meta name="description" content="256 momentum strategies, one winner, and three tests of whether it was luck. Explore every one.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Ccircle cx='8' cy='8' r='6' fill='%23257de0'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;600;800&display=swap">
+<link rel="stylesheet" href="site/style.css">
+</head>
+<body>
+<header class="top wrap">
+  <span>Momentum on trial</span>
+  <nav aria-label="Project">
+    <a href="https://github.com/haykalrubiarto/momentum-on-trial">Code</a>
+    <a href="https://github.com/haykalrubiarto/momentum-on-trial/blob/main/PROTOCOL.md">Rules</a>
+  </nav>
+</header>
+
+<main>
+<section class="wrap">
+  <h1>I tested 256 momentum strategies. The winner couldn’t beat luck.</h1>
+  <p class="lede">Momentum means holding whatever has gone up most. Each dot is one version of that rule, run on ten ETFs from 2008 to 2019 after trading costs. The best one looked good, then failed all three tests I had set before running anything.</p>
+  <figure>
+    <div id="field" class="chart pick"></div>
+    <figcaption>Information ratio: return over an equal-weight portfolio, per unit of risk taken to get it. Pick any dot.</figcaption>
+  </figure>
+</section>
+
+<section class="wrap" aria-labelledby="explore">
+  <h2 id="explore">Build a strategy</h2>
+  <div class="bench">
+    <form id="settings"></form>
+    <div>
+      <p id="standing" class="standing" aria-live="polite"></p>
+      <p class="caption">What $1 invested in July 2008 became</p>
+      <div id="legend" class="legend"></div>
+      <div id="growth" class="chart"></div>
+      <table>
+        <thead><tr><th scope="col">July 2008 to December 2019</th><th scope="col">This strategy</th><th scope="col">Equal weight</th></tr></thead>
+        <tbody id="figures"></tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section class="tint" aria-labelledby="luck">
+  <div class="wrap">
+    <h2 id="luck">Test 1: would luck alone do this?</h2>
+    <p class="result" id="result1"></p>
+    <p class="prose">Try enough strategies and one will shine by chance. Here the dots are simulated strategies with no skill at all, as spread out as my 256 were. Draw a batch and see whether its luckiest one beats my winner.</p>
+    <div class="row">
+      <fieldset class="choice" id="tries"><legend>Strategies tried</legend></fieldset>
+      <button type="button" id="draw">Draw a new batch</button>
+    </div>
+    <div id="luckfield" class="chart"></div>
+    <p id="tally" aria-live="polite"></p>
+    <p class="prose small" id="overlap"></p>
+  </div>
+</section>
+
+<section class="wrap" aria-labelledby="carry">
+  <h2 id="carry">Test 2: does picking the best one work?</h2>
+  <p class="result" id="result2"></p>
+  <p class="prose">Cut 2008 to 2019 into 16 blocks of time. Pick the best strategy on eight of them, then see where it ranks on the other eight. If picking works, the choice should stay near the top.</p>
+  <div class="row"><button type="button" id="shuffle">Try another split</button></div>
+  <div id="blocks" class="blocks" aria-hidden="true"></div>
+  <p id="split" aria-live="polite"></p>
+  <div id="ranks" class="chart"></div>
+</section>
+
+<section class="wrap" aria-labelledby="locked">
+  <h2 id="locked">Test 3: does it hold up on data I had locked away?</h2>
+  <p class="result" id="result3"></p>
+  <p class="prose">I kept 2020 to 2026 out of the search and opened it once, for the winner only. The other 255 strategies were never run on it, so this site can’t show them there.</p>
+  <p class="caption">What $1 invested in January 2020 became</p>
+  <div id="legend2" class="legend"></div>
+  <div id="lockedchart" class="chart"></div>
+  <div class="scroll"><table>
+    <thead>
+      <tr><td></td><th scope="colgroup" colspan="2">2008 to 2019</th><th scope="colgroup" colspan="2">2020 to 2026</th></tr>
+      <tr><td></td><th scope="col">Winner</th><th scope="col">Equal weight</th><th scope="col">Winner</th><th scope="col">Equal weight</th></tr>
+    </thead>
+    <tbody id="both"></tbody>
+  </table></div>
+  <p class="prose small" id="interval"></p>
+</section>
+
+<section class="tint" aria-labelledby="live">
+  <div class="wrap">
+    <h2 id="live">The test that is still running</h2>
+    <p class="prose">I knew roughly what markets did after 2020 when I wrote the rules, so even the locked test wasn’t perfectly blind. New prices are. The winner has been followed on paper since I committed it, and the record updates every Saturday.</p>
+    <p id="record" class="record">Loading the record.</p>
+    <p><a href="https://github.com/haykalrubiarto/momentum-on-trial/blob/main/LIVE.md">Open the live record</a></p>
+  </div>
+</section>
+</main>
+
+<footer class="wrap">
+  <p class="prose small">This covers ten asset-class ETFs, traded monthly and never sold short. It says nothing about momentum in single stocks. The ETFs were chosen today, which favours funds that survived. Taxes and market impact are ignored. Prices come from Yahoo Finance.</p>
+  <p class="small"><a href="https://github.com/haykalrubiarto/momentum-on-trial#limitations">All limitations</a> <a href="https://github.com/haykalrubiarto/momentum-on-trial/blob/main/results/development_variants.csv">All 256 results as a table</a></p>
+</footer>
+<div id="tip" role="status" hidden></div>
+<script src="site/data.js"></script>
+<script src="site/app.js"></script>
+</body>
+</html>
