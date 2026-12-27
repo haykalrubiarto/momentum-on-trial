@@ -1,14 +1,23 @@
 # Momentum on trial
 
-A backtester that tries to prove its own strategy wrong.
+[![Tests](https://github.com/haykalrubiarto/momentum-on-trial/actions/workflows/tests.yml/badge.svg)](https://github.com/haykalrubiarto/momentum-on-trial/actions/workflows/tests.yml)
+[![Live record](https://github.com/haykalrubiarto/momentum-on-trial/actions/workflows/live.yml/badge.svg)](LIVE.md)
 
-**[Explore all 256 strategies on the interactive site](https://haykalrubiarto.github.io/momentum-on-trial/)**
+A Python backtester that tries to prove its own strategy wrong.
+
+**[Interactive site](https://haykalrubiarto.github.io/momentum-on-trial/)** · **[Rules set in advance](PROTOCOL.md)** · **[Live record](LIVE.md)**
 
 Test 256 versions of a momentum strategy and one of them will look good by luck alone. This project measures how much of the winner's performance is luck, checks the winner on seven years of data that were locked in advance, and keeps following it as new prices arrive.
 
 **Verdict: the evidence does not support momentum here.** The best variant failed all three tests that were set before anything was run.
 
 ![Histogram of the information ratios of 256 momentum variants. Most are below zero. The best reached 0.17, against 0.40 expected from luck alone, and fell to -0.02 in 2020-2026.](results/verdict.png)
+
+## Explore it
+
+On the [interactive site](https://haykalrubiarto.github.io/momentum-on-trial/) you can build any of the 256 strategies, see where it lands among the others, and rerun the luck and overfitting tests.
+
+[![Changing a strategy's settings on the site redraws its growth and its figures against equal weight.](images/website.gif)](https://haykalrubiarto.github.io/momentum-on-trial/)
 
 ## The three tests
 
@@ -39,10 +48,13 @@ The first two columns alone would have looked like a success. The winner holds t
 
 ## How the test was kept honest
 
-1. The assets, the 256 variants, the costs, the tests and the pass marks were committed in [PROTOCOL.md](PROTOCOL.md) before any strategy was run.
-2. The code for each stage was committed before that stage was run on real prices.
-3. The 2020-2026 data was opened once, for one variant.
-4. The winner has been followed on new data since it was committed. See the [live record](LIVE.md), which updates itself every week.
+The commit history shows the order:
+
+1. [Set the rules](https://github.com/haykalrubiarto/momentum-on-trial/commit/0628da3): the assets, the 256 variants, the costs, the tests and the pass marks, before any strategy was run.
+2. [Build the engine](https://github.com/haykalrubiarto/momentum-on-trial/commit/e1d6289) and [the overfitting tests](https://github.com/haykalrubiarto/momentum-on-trial/commit/1f107c8), before running either on real prices.
+3. [Record the winner](https://github.com/haykalrubiarto/momentum-on-trial/commit/1e0427e) on 2008-2019.
+4. [Add the locked test](https://github.com/haykalrubiarto/momentum-on-trial/commit/67eeb0e), then [open it once](https://github.com/haykalrubiarto/momentum-on-trial/commit/42a92d5), for that one variant.
+5. Follow the winner on new prices in the [live record](LIVE.md), which updates itself every week.
 
 ## Limitations
 
@@ -72,8 +84,11 @@ Yahoo revises its adjusted prices slightly over time, so your figures may differ
 | `trial.py` | Selection and the two overfitting tests |
 | `locked_test.py` | The one-time test, with a bootstrap interval |
 | `forward.py` | The live record |
+| `tests/` | 26 tests, run on every push |
 | `index.html`, `site/` | The interactive website, with its data written by `site_data.py` |
 | `results/` | Every figure quoted above |
+
+## How the code is checked
 
 The tests check, among other things, that scrambling future prices changes none of the 256 variants' earlier decisions, that the engine matches a separate day-by-day simulation, and that the deflated Sharpe ratio reproduces the example in the original paper.
 
