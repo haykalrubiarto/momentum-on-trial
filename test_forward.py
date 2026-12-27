@@ -1,0 +1,40 @@
+import numpy as np
+import pandas as pd
+
+import backtest as bt
+import forward
+from fetch_data import TICKERS
+
+SETTINGS = dict(lookback=3, skip=1, held=5, signal="return", weighting="equal", cash_filter=False)
+
+
+def made_up_prices():
+    days = pd.bdate_range("2026-01-01", "2027-06-15").drop("2026-12-25")
+    moves = np.random.default_rng(3).normal(0.0003, 0.01, (len(days), len(TICKERS)))
+    return pd.DataFrame(100 * np.exp(moves.cumsum(axis=0)), index=days, columns=TICKERS)
+
+
+def test_record_grows_the_same_way_whenever_it_is_updated():
+    prices = made_up_prices()
+    record = forward.forward_returns(prices.loc[:"2026-12-24"], SETTINGS)
+    assert record.empty
+    for end in ("2026-12-28", "2026-12-31", "2027-01-01", "2027-01-29", "2027-03-15", "2027-06-15"):
+        record = forward.extend(record, forward.forward_returns(prices.loc[:end], SETTINGS))
+    whole = forward.forward_returns(prices, SETTINGS)
+    assert record.index[0] == pd.Timestamp("2026-12-28")
+    pd.testing.assert_frame_equal(record, whole, check_freq=False)
+
+
+def test_recorded_days_are_never_rewritten():
+    old = pd.DataFrame({"selected": [0.01]}, index=pd.to_datetime(["2026-12-28"]))
+    fresh = pd.DataFrame({"selected": [0.99, 0.02]}, index=pd.to_datetime(["2026-12-28", "2026-12-29"]))
+    assert forward.extend(old, fresh)["selected"].tolist() == [0.01, 0.02]
+
+
+def test_page_covers_empty_short_and_long_records():
+    prices = made_up_prices()
+    held = bt.momentum_weights(prices, **SETTINGS).iloc[-1]
+    record = forward.forward_returns(prices, SETTINGS)
+    assert "Nothing has been recorded yet" in forward.page(record.iloc[:0], held)
+    assert "appear after one year" in forward.page(record, held)
+    assert "Sharpe ratio over cash" in forward.page(pd.concat([record] * 3), held)

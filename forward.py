@@ -1,0 +1,71 @@
+"""Extend the forward record of the selected variant with every new trading day, and rewrite LIVE.md."""
+import json
+from pathlib import Path
+
+import pandas as pd
+
+import backtest as bt
+from trial import FIRST_DECISION
+
+LAST_SEEN = "2026-12-24"  # the last trading day before the selected variant was committed
+RECORD = Path("forward/returns.csv")
+
+
+def forward_returns(prices, variant):
+    """Daily returns after LAST_SEEN, continuing the portfolios already held on that day."""
+    chosen, _ = bt.run(prices, bt.momentum_weights(prices, **variant).loc[FIRST_DECISION:])
+    even, _ = bt.run(prices, bt.equal_weights(prices).loc[FIRST_DECISION:])
+    table = pd.DataFrame({"selected": chosen, "benchmark": even, "cash": prices[bt.CASH].pct_change()})
+    return table.loc[table.index > LAST_SEEN]
+
+
+def extend(record, fresh):
+    """Add new days only. Days already recorded are never rewritten."""
+    return fresh if record.empty else pd.concat([record, fresh.loc[fresh.index > record.index[-1]]])
+
+
+def page(record, holdings):
+    lines = [
+        "# Live record",
+        "",
+        "The variant selected on 2008-2019 data, followed since it was committed to this repository. This page updates itself every Saturday, and past days are never rewritten. This is a paper record: no money is invested.",
+        "",
+    ]
+    if record.empty:
+        lines += ["The first trading day is 28 December 2026. Nothing has been recorded yet."]
+    else:
+        growth = (1 + record[["selected", "benchmark"]]).prod() - 1
+        worst = record[["selected", "benchmark"]].apply(bt.max_drawdown)
+        lines += [
+            f"**{record.index[0]:%d %B %Y} to {record.index[-1]:%d %B %Y}, {len(record)} trading days, after costs**",
+            "",
+            "| | Selected variant | Equal weight |",
+            "|---|---|---|",
+            f"| Total return | {growth['selected']:.1%} | {growth['benchmark']:.1%} |",
+            f"| Maximum drawdown | {worst['selected']:.1%} | {worst['benchmark']:.1%} |",
+        ]
+        if len(record) >= bt.DAYS:
+            ratios = [f"{bt.sharpe(record[name] - record['cash']):.2f}" for name in ("selected", "benchmark")]
+            lines += [f"| Sharpe ratio over cash | {ratios[0]} | {ratios[1]} |"]
+        else:
+            lines += ["", "Sharpe ratios appear after one year. Before that they are mostly noise."]
+    held = ", ".join(holdings[holdings > 0].index)
+    lines += ["", f"**Held now, in equal parts at the last rebalance:** {held}", "", "Daily figures: [`forward/returns.csv`](forward/returns.csv)"]
+    return "\n".join(lines) + "\n"
+
+
+def main():
+    variant = json.loads(Path("results/development.json").read_text())["selected_variant"]
+    today = pd.Timestamp.now(tz="America/New_York").tz_localize(None).normalize()
+    prices = bt.load_prices(end=None)
+    prices = prices.loc[prices.index < today]  # today's price may not be final
+    fresh = forward_returns(prices, variant)
+    record = pd.read_csv(RECORD, index_col="date", parse_dates=True) if RECORD.exists() else fresh.iloc[:0]
+    record = extend(record, fresh)
+    record.to_csv(RECORD, index_label="date", float_format="%.8f")
+    Path("LIVE.md").write_text(page(record, bt.momentum_weights(prices, **variant).iloc[-1]))
+    print(f"{len(record)} days recorded")
+
+
+if __name__ == "__main__":
+    main()

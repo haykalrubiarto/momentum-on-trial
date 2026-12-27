@@ -2,48 +2,78 @@
 
 A backtester that tries to prove its own strategy wrong.
 
-Test 256 versions of a momentum strategy and one of them will look good by luck alone. This project measures how much of the winner's performance is luck, then checks the winner on a test period that was locked in advance.
+Test 256 versions of a momentum strategy and one of them will look good by luck alone. This project measures how much of the winner's performance is luck, checks the winner on seven years of data that were locked in advance, and keeps following it as new prices arrive.
 
-**Status:** the development period (2008 to 2019) is done. The locked test (2020 to 2026) has not been opened. The rules are in [PROTOCOL.md](PROTOCOL.md).
+**Verdict: the evidence does not support momentum here.** The best variant failed all three tests that were set before anything was run.
 
-## Results so far: the winner looks like luck
+![Histogram of the information ratios of 256 momentum variants. Most are below zero. The best reached 0.17, against 0.40 expected from luck alone, and fell to -0.02 in 2020-2026.](results/verdict.png)
 
-July 2008 to December 2019, after trading costs of 0.10%:
+## The three tests
 
-| | Best of 256 variants | Equal weight |
+| Test | Needed | Result |
 |---|---|---|
-| Annual return | 7.6% | 5.7% |
-| Volatility | 12.0% | 12.5% |
-| Sharpe ratio over cash | 0.63 | 0.47 |
-| Maximum drawdown | -19.2% | -33.5% |
-| Yearly turnover | 3.5x | 0.5x |
+| Deflated Sharpe ratio, 2008-2019 | at least 0.95 | 0.22 |
+| Probability of backtest overfitting, 2008-2019 | below 5% | 67% |
+| Information ratio on locked data, 2020-2026 | above 0 | -0.02 |
 
-On its own, that table looks like a success. The best variant holds the five ETFs with the strongest 12-month return, skipping the latest month. Counting everything that was tried changes the picture:
+The information ratio is the return over the benchmark per unit of risk taken to get it. The benchmark holds the same ten ETFs in equal weights.
 
-- **Only 44 of the 256 variants beat equal weight** on the selection measure, the information ratio (return over the benchmark, per unit of risk).
-- **The winner's information ratio is 0.17.** With no skill at all, the best of 256 tries would be expected to reach about 0.40.
-- **The deflated Sharpe ratio is 0.22.** The protocol requires at least 0.95. Allowing for variants that are near-copies of each other raises it only to 0.27.
-- **The probability of backtest overfitting is 67%.** The protocol requires less than 5%. Choosing the best variant on half of the data usually gave a below-average one on the other half.
+- **Luck sets a high bar.** With no skill at all, the best of 256 tries would be expected to reach an information ratio of about 0.40. The winner reached 0.17, and only 44 of the 256 variants beat the benchmark at all.
+- **Picking the best variant did not carry over.** When the 2008-2019 data was split in half many different ways, the best variant on one half was usually below average on the other.
 
-Two of the three conditions for success have already failed, so the locked test cannot rescue the strategy. It can only show how the winner did on later data.
+## What a normal backtest would have shown
 
-All figures are in [`results/`](results), and `python trial.py` reproduces them.
+After trading costs of 0.10%:
 
-## Get the data
+| | Winner, 2008-2019 | Equal weight, 2008-2019 | Winner, 2020-2026 | Equal weight, 2020-2026 |
+|---|---|---|---|---|
+| Annual return | 7.6% | 5.7% | 6.5% | 6.9% |
+| Volatility | 12.0% | 12.5% | 13.8% | 11.9% |
+| Sharpe ratio over cash | 0.63 | 0.47 | 0.32 | 0.38 |
+| Maximum drawdown | -19.2% | -33.5% | -20.7% | -22.2% |
+| Yearly turnover | 3.5x | 0.5x | 3.4x | 0.3x |
+
+The first two columns alone would have looked like a success. The winner holds the five ETFs with the strongest 12-month return, skipping the latest month.
+
+## How the test was kept honest
+
+1. The assets, the 256 variants, the costs, the tests and the pass marks were committed in [PROTOCOL.md](PROTOCOL.md) before any strategy was run.
+2. The code for each stage was committed before that stage was run on real prices.
+3. The 2020-2026 data was opened once, for one variant.
+4. The winner has been followed on new data since it was committed. See the [live record](LIVE.md), which updates itself every week.
+
+## Limitations
+
+- **Seven years is short.** The 95% interval for the locked test runs from -0.59 to 0.58, so it cannot rule out a modest edge or a modest loss. The verdict means "not shown", not "proven useless".
+- **The locked data was not perfectly blind.** I knew roughly what markets did after 2020 when I wrote the rules. Only the live record is free of that.
+- **The ETFs were chosen today,** which favours funds that survived. The benchmark holds the same funds, so this affects both sides.
+- **The result covers ten asset-class ETFs,** traded monthly and never sold short. It says nothing about momentum in single stocks.
+- **Taxes and market impact are ignored.** The prices come from one free source, Yahoo Finance.
+
+## Run it yourself
 
 ```
 pip install -r requirements.txt
-python fetch_data.py
+python fetch_data.py    # download and check prices
+python -m pytest        # run the tests
+python trial.py         # 256 variants, 2008-2019
+python locked_test.py   # the winner, 2020-2026
+python chart.py         # the chart above
 ```
 
-This downloads daily prices from Yahoo Finance into `data/` and checks them. The prices are not stored in this repository because they are not mine to redistribute.
+Yahoo revises its adjusted prices slightly over time, so your figures may differ in the last digits. The prices are not stored here because they are not mine to redistribute.
 
-## The engine
+| File | What it does |
+|---|---|
+| `backtest.py` | Momentum signals, benchmark, trading costs |
+| `trial.py` | Selection and the two overfitting tests |
+| `locked_test.py` | The one-time test, with a bootstrap interval |
+| `forward.py` | The live record |
+| `results/` | Every figure quoted above |
 
-`backtest.py` builds the 256 variants and the equal-weight benchmark, and simulates monthly trading with costs. It leaves out prices after 2019 unless told otherwise, which keeps the locked test period shut by default.
+The tests check, among other things, that scrambling future prices changes none of the 256 variants' earlier decisions, that the engine matches a separate day-by-day simulation, and that the deflated Sharpe ratio reproduces the example in the original paper.
 
-Run the tests with `python -m pytest`. Among other things, they check that:
+## References
 
-- scrambling all prices after a given day changes none of the 256 variants' decisions up to that day
-- trades happen one day after the decision, and costs match a calculation done by hand
-- the engine agrees with a separate, slower day-by-day simulation
+- Bailey and López de Prado, [The Deflated Sharpe Ratio](https://papers.ssrn.com/abstract=2460551)
+- Bailey, Borwein, López de Prado and Zhu, [The Probability of Backtest Overfitting](https://papers.ssrn.com/abstract=2326253)
