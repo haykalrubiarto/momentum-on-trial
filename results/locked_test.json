@@ -1,0 +1,40 @@
+{
+  "period": [
+    "2020-01-02",
+    "2026-12-24"
+  ],
+  "selected_variant": {
+    "lookback": 12,
+    "skip": 1,
+    "held": 5,
+    "signal": "return",
+    "weighting": "equal",
+    "cash_filter": false
+  },
+  "selected": {
+    "annual_return": 0.0646957918077189,
+    "volatility": 0.13844086967116265,
+    "sharpe": 0.3226886174850737,
+    "max_drawdown": -0.20682320893330897,
+    "yearly_turnover": 3.419667615740356
+  },
+  "benchmark": {
+    "annual_return": 0.06862769801074053,
+    "volatility": 0.11929665873495823,
+    "sharpe": 0.38480020138506715,
+    "max_drawdown": -0.22201830078243956,
+    "yearly_turnover": 0.33219028495570907
+  },
+  "information_ratio": -0.01917737255852094,
+  "information_ratio_95_interval": [
+    -0.5899880934077701,
+    0.5759896482857486
+  ],
+  "information_ratio_by_cost": {
+    "0.00%": 0.02923882040046243,
+    "0.05%": 0.005027323074438402,
+    "0.10%": -0.01917737255852094,
+    "0.20%": -0.06753972250455004,
+    "0.30%": -0.11579521921404592
+  }
+}
