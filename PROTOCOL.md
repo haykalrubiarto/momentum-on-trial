@@ -90,3 +90,7 @@ Clarified while building the engine, before running any strategy on real prices.
 
 - "Skip the most recent month" moves only the end of the window. A 12-month lookback with a skip runs from 12 months ago to 1 month ago, often written 12-1.
 - Every variant and the benchmark start from cash with the decision made on 30 June 2008, so shorter lookbacks get no head start.
+
+Clarified after the development run, before opening the locked test. No rule changed.
+
+- The selected variant is recorded in `results/development.json`. The commit that adds it starts the forward period, and the locked test ends on the last trading day before that, 24 December 2026, so the two do not overlap.

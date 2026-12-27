@@ -82,8 +82,8 @@ def main():
         [v | bt.summary(r, benchmark, cash) | {"yearly_turnover": traded.sum() / years} for v, (r, traded) in zip(bt.VARIANTS, runs)]
     )
     selected = int(table["information_ratio"].idxmax())
-    held_even = bt.summary(benchmark, benchmark, cash) | {"yearly_turnover": benchmark_traded.sum() / years}
-    del held_even["information_ratio"]  # the benchmark against itself is undefined
+    held_even = bt.summary(benchmark, cash, cash) | {"yearly_turnover": benchmark_traded.sum() / years}
+    del held_even["information_ratio"]  # the benchmark has no ratio against itself
     by_cost = {}
     for cost in COSTS:
         base, _ = bt.run(prices, benchmark_targets, cost)
