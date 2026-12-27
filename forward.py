@@ -24,7 +24,7 @@ def extend(record, fresh):
     return fresh if record.empty else pd.concat([record, fresh.loc[fresh.index > record.index[-1]]])
 
 
-def page(record, holdings):
+def page(record, holdings, checked):
     lines = [
         "# Live record",
         "",
@@ -50,7 +50,7 @@ def page(record, holdings):
         else:
             lines += ["", "Sharpe ratios appear after one year. Before that they are mostly noise."]
     held = ", ".join(holdings[holdings > 0].index)
-    lines += ["", f"**Held now, in equal parts at the last rebalance:** {held}", "", "Daily figures: [`forward/returns.csv`](forward/returns.csv)"]
+    lines += ["", f"**Held now, in equal parts at the last rebalance:** {held}", "", f"Prices checked through {checked:%d %B %Y}. Daily figures: [`forward/returns.csv`](forward/returns.csv)"]
     return "\n".join(lines) + "\n"
 
 
@@ -63,7 +63,7 @@ def main():
     record = pd.read_csv(RECORD, index_col="date", parse_dates=True) if RECORD.exists() else fresh.iloc[:0]
     record = extend(record, fresh)
     record.to_csv(RECORD, index_label="date", float_format="%.8f")
-    Path("LIVE.md").write_text(page(record, bt.momentum_weights(prices, **variant).iloc[-1]))
+    Path("LIVE.md").write_text(page(record, bt.momentum_weights(prices, **variant).iloc[-1], prices.index[-1]))
     print(f"{len(record)} days recorded")
 
 
