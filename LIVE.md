@@ -6,4 +6,4 @@ The first trading day is 28 December 2026. Nothing has been recorded yet.
 
 **Held now, in equal parts at the last rebalance:** SPY, IWM, EFA, EEM, DBC
 
-Daily figures: [`forward/returns.csv`](forward/returns.csv)
+Prices checked through 24 December 2026. Daily figures: [`forward/returns.csv`](forward/returns.csv)
