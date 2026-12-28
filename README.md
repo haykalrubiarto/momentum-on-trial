@@ -66,6 +66,8 @@ The commit history shows the order:
 
 ## Run it yourself
 
+Needs Python 3.12 or newer.
+
 ```
 pip install -r requirements.txt
 python fetch_data.py    # download and check prices
@@ -84,7 +86,7 @@ Yahoo revises its adjusted prices slightly over time, so your figures may differ
 | `trial.py` | Selection and the two overfitting tests |
 | `locked_test.py` | The one-time test, with a bootstrap interval |
 | `forward.py` | The live record |
-| `tests/` | 26 tests, run on every push |
+| `tests/` | 30 tests, run on every push |
 | `index.html`, `site/` | The interactive website, with its data written by `site_data.py` |
 | `results/` | Every figure quoted above |
 
