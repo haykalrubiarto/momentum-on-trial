@@ -94,3 +94,7 @@ Clarified while building the engine, before running any strategy on real prices.
 Clarified after the development run, before opening the locked test. No rule changed.
 
 - The selected variant is recorded in `results/development.json`. The commit that adds it starts the forward period, and the locked test ends on the last trading day before that, 24 December 2026, so the two do not overlap.
+
+Clarified on 28 December 2026, after all results were known. No verdict changed.
+
+- When two variants tie for best in the overfitting test, the first one in the list is picked. Before this, rounding noise decided, and the result moved between 67.4% and 67.7%. It is now 67.4%, and `results/` was saved again from freshly downloaded prices. The locked test was not run again.

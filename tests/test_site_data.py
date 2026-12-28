@@ -1,4 +1,5 @@
 import json
+from itertools import combinations
 from pathlib import Path
 
 import numpy as np
@@ -21,6 +22,19 @@ def test_block_sums_reproduce_every_information_ratio():
     deviation = np.sqrt((np.sum(blocks["squares"], axis=0) / days - mean**2) * days / (days - 1))
     expected = [v["information_ratio"] for v in DATA["variants"]]
     assert mean / deviation * bt.DAYS**0.5 == pytest.approx(expected, abs=2e-4)
+
+
+def test_site_blocks_reproduce_the_overfitting_probability():
+    counts, sums, squares = (np.array(DATA["blocks"][name]) for name in ("days", "sums", "squares"))
+    bad = []
+    for half in combinations(range(16), 8):
+        inside = np.isin(range(16), half)
+        first, second = (
+            (mean := sums[side].sum(axis=0) / counts[side].sum()) / np.sqrt(squares[side].sum(axis=0) / counts[side].sum() - mean**2)
+            for side in (inside, ~inside)
+        )
+        bad.append((second >= second[first.argmax()]).sum() > 128)
+    assert np.mean(bad) == DATA["development"]["tests"]["overfitting_probability"]
 
 
 def test_growth_matches_the_annual_returns():

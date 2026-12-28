@@ -12,35 +12,35 @@
     "cash_filter": false
   },
   "selected": {
-    "annual_return": 0.0755059605429742,
-    "volatility": 0.11981101735016735,
-    "sharpe": 0.6301285611131688,
-    "max_drawdown": -0.1915443152575137,
-    "information_ratio": 0.16659708880000304,
-    "yearly_turnover": 3.521208665306401
+    "annual_return": 0.07550594386276521,
+    "volatility": 0.11981105879119393,
+    "sharpe": 0.6301283237631754,
+    "max_drawdown": -0.19154451153375052,
+    "information_ratio": 0.16659708094687997,
+    "yearly_turnover": 3.5212086895321484
   },
   "benchmark": {
-    "annual_return": 0.05704199270562249,
-    "volatility": 0.1245342415566416,
-    "sharpe": 0.4701679083517519,
-    "max_drawdown": -0.3346686233121108,
-    "yearly_turnover": 0.45590649185094567
+    "annual_return": 0.05704199240743835,
+    "volatility": 0.12453428089615028,
+    "sharpe": 0.4701678005753439,
+    "max_drawdown": -0.33466871325555736,
+    "yearly_turnover": 0.45590684244159513
   },
   "variants_beating_benchmark": 44,
   "tests": {
-    "best_information_ratio": 0.16659708880000304,
-    "best_expected_from_luck": 0.3987300527725432,
-    "deflated_sharpe": 0.2155848037152054,
-    "average_correlation": 0.6883595837260942,
-    "independent_trials": 80.46830614984599,
-    "deflated_sharpe_independent_trials": 0.27396460887592444,
-    "overfitting_probability": 0.6747474747474748
+    "best_information_ratio": 0.16659708094687997,
+    "best_expected_from_luck": 0.39873082895995043,
+    "deflated_sharpe": 0.21558402677323152,
+    "average_correlation": 0.6883592204857317,
+    "independent_trials": 80.46839877613841,
+    "deflated_sharpe_independent_trials": 0.2739637794236613,
+    "overfitting_probability": 0.6737373737373737
   },
   "selected_information_ratio_by_cost": {
-    "0.00%": 0.19715825376113896,
-    "0.05%": 0.1818802698692202,
-    "0.10%": 0.16659708880000304,
-    "0.20%": 0.13602265605269084,
-    "0.30%": 0.10544998973621494
+    "0.00%": 0.1971582685883639,
+    "0.05%": 0.18188027343463478,
+    "0.10%": 0.16659708094687997,
+    "0.20%": 0.1360226249103537,
+    "0.30%": 0.10544993473276877
   }
 }

@@ -42,7 +42,7 @@ def overfitting_probability(returns, blocks=16):
         mean = chosen @ sums / n
         return mean / np.sqrt(chosen @ squares / n - mean**2)
 
-    winners = sharpes(picks).argmax(axis=1)
+    winners = sharpes(picks).round(10).argmax(axis=1)  # rounded so that a tie goes to the first variant, not to float noise
     other_half = sharpes(1 - picks)
     winning_scores = np.take_along_axis(other_half, winners[:, None], axis=1)
     rank = (other_half < winning_scores).sum(axis=1) + 1

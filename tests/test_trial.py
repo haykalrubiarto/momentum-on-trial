@@ -36,6 +36,14 @@ def test_overfitting_probability_matches_a_plain_loop():
     assert trial.overfitting_probability(returns, blocks=4) == np.mean(bad)
 
 
+def test_overfitting_probability_ignores_float_noise_in_ties():
+    first = np.random.default_rng(6).normal(0, 0.01, (400, 6))
+    returns = np.hstack([first, first])
+    returns[200:, 6:] += np.random.default_rng(7).normal(0, 0.01, (200, 6))  # copies that only part ways in the second half
+    noisy = returns * (1 + np.random.default_rng(8).normal(0, 1e-15, returns.shape))
+    assert trial.overfitting_probability(pd.DataFrame(returns), 4) == trial.overfitting_probability(pd.DataFrame(noisy), 4)
+
+
 def test_deflated_sharpe_rejects_the_luckiest_of_many():
     passed = 0
     for seed in range(40):
