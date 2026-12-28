@@ -39,8 +39,8 @@ def problems(prices):
         if (series <= 0).any():
             found.append(f"{ticker}: a price is zero or negative")
         jumps = series.pct_change(fill_method=None).abs()
-        if jumps.max() > 0.25:
-            found.append(f"{ticker}: moved more than 25% on {jumps.idxmax().date()}")
+        if jumps.max() > 0.40:  # EEM really moved 23% in a day in 2008; a missed 2-for-1 split is 50%
+            found.append(f"{ticker}: moved more than 40% on {jumps.idxmax().date()}")
     return found
 
 

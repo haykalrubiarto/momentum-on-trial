@@ -16,9 +16,16 @@ def test_faults_are_caught():
     prices.iloc[5, 0] = None
     prices.iloc[10, 1] = 500.0
     found = " ".join(problems(prices))
-    assert "SPY: 1 missing" in found and "BIL: moved more than 25%" in found
+    assert "SPY: 1 missing" in found and "BIL: moved more than 40%" in found
     assert "gap" in " ".join(problems(clean().drop(clean().index[5:15])))
     assert "starts late" in " ".join(problems(clean().iloc[3:]))
+
+
+def test_a_crash_passes_but_a_missed_split_does_not():
+    crash, split = clean(), clean()
+    crash.iloc[10:, 0] *= 0.7
+    split.iloc[10:, 0] *= 0.5
+    assert problems(crash) == [] and "SPY: moved more than 40%" in problems(split)[0]
 
 
 def test_parse_uses_new_york_dates():
