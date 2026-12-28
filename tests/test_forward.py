@@ -1,5 +1,6 @@
 import numpy as np
 import pandas as pd
+import pytest
 
 import backtest as bt
 import forward
@@ -27,8 +28,16 @@ def test_record_grows_the_same_way_whenever_it_is_updated():
 
 def test_recorded_days_are_never_rewritten():
     old = pd.DataFrame({"selected": [0.01]}, index=pd.to_datetime(["2026-12-28"]))
-    fresh = pd.DataFrame({"selected": [0.99, 0.02]}, index=pd.to_datetime(["2026-12-28", "2026-12-29"]))
+    fresh = pd.DataFrame({"selected": [0.0101, 0.02]}, index=pd.to_datetime(["2026-12-28", "2026-12-29"]))
     assert forward.extend(old, fresh)["selected"].tolist() == [0.01, 0.02]
+
+
+def test_a_revision_that_changes_the_record_stops_the_update():
+    old = pd.DataFrame({"selected": [0.01, 0.02]}, index=pd.to_datetime(["2026-12-28", "2026-12-29"]))
+    revised = pd.DataFrame({"selected": [0.01, 0.03, 0.01]}, index=pd.to_datetime(["2026-12-28", "2026-12-29", "2026-12-30"]))
+    for fresh in (revised, revised.drop(old.index[1])):
+        with pytest.raises(SystemExit, match="1 days, first on 2026-12-29"):
+            forward.extend(old, fresh)
 
 
 def test_page_covers_empty_short_and_long_records():

@@ -20,8 +20,13 @@ def forward_returns(prices, variant):
 
 
 def extend(record, fresh):
-    """Add new days only. Days already recorded are never rewritten."""
-    return fresh if record.empty else pd.concat([record, fresh.loc[fresh.index > record.index[-1]]])
+    """Add new days only. Days already recorded are never rewritten, so stop if revised prices no longer reproduce them."""
+    if record.empty:
+        return fresh
+    same = ((fresh.reindex(record.index) - record).abs() <= 0.0005).all(axis=1)  # a day missing from `fresh` also fails
+    if not same.all():
+        raise SystemExit(f"Prices were revised: the replay no longer matches the record on {(~same).sum()} days, first on {same.idxmin().date()}")
+    return pd.concat([record, fresh.loc[fresh.index > record.index[-1]]])
 
 
 def page(record, holdings, checked):
