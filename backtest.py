@@ -8,6 +8,7 @@ CASH = "BIL"
 COST = 0.001
 DAYS = 252
 DEVELOPMENT_END = "2019-12-31"
+FIRST_DECISION = "2008-06-30"  # every portfolio starts here, so shorter lookbacks get no head start
 
 VARIANTS = [
     dict(zip(("lookback", "skip", "held", "signal", "weighting", "cash_filter"), values))
@@ -64,6 +65,7 @@ def equal_weights(prices):
 
 def run(prices, targets, cost=COST):
     """Trade to each target at the next day's close. Return daily net returns and the fraction traded each time."""
+    targets = targets.loc[FIRST_DECISION:]
     values = prices.to_numpy()
     trade_rows = prices.index.get_indexer(targets.index) + 1
     ends = np.append(trade_rows[1:], len(values) - 1)

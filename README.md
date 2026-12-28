@@ -86,7 +86,7 @@ Yahoo revises its adjusted prices slightly over time, so your figures may differ
 | `trial.py` | Selection and the two overfitting tests |
 | `locked_test.py` | The one-time test, with a bootstrap interval |
 | `forward.py` | The live record |
-| `tests/` | 30 tests, run on every push |
+| `tests/` | 32 tests, run on every push |
 | `index.html`, `site/` | The interactive website, with its data written by `site_data.py` |
 | `results/` | Every figure quoted above |
 

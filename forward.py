@@ -5,7 +5,6 @@ from pathlib import Path
 import pandas as pd
 
 import backtest as bt
-from trial import FIRST_DECISION
 
 LAST_SEEN = "2026-12-24"  # the last trading day before the selected variant was committed
 RECORD = Path("forward/returns.csv")
@@ -13,8 +12,8 @@ RECORD = Path("forward/returns.csv")
 
 def forward_returns(prices, variant):
     """Daily returns after LAST_SEEN, continuing the portfolios already held on that day."""
-    chosen, _ = bt.run(prices, bt.momentum_weights(prices, **variant).loc[FIRST_DECISION:])
-    even, _ = bt.run(prices, bt.equal_weights(prices).loc[FIRST_DECISION:])
+    chosen, _ = bt.run(prices, bt.momentum_weights(prices, **variant))
+    even, _ = bt.run(prices, bt.equal_weights(prices))
     table = pd.DataFrame({"selected": chosen, "benchmark": even, "cash": prices[bt.CASH].pct_change()})
     return table.loc[table.index > LAST_SEEN]
 
@@ -27,6 +26,10 @@ def extend(record, fresh):
     if not same.all():
         raise SystemExit(f"Prices were revised: the replay no longer matches the record on {(~same).sum()} days, first on {same.idxmin().date()}")
     return pd.concat([record, fresh.loc[fresh.index > record.index[-1]]])
+
+
+def percent(x):
+    return f"{round(x, 3) + 0.0:.1%}"  # adding 0.0 turns -0.0 into 0.0
 
 
 def page(record, holdings, checked):
@@ -46,8 +49,8 @@ def page(record, holdings, checked):
             "",
             "| | Selected variant | Equal weight |",
             "|---|---|---|",
-            f"| Total return | {growth['selected']:.1%} | {growth['benchmark']:.1%} |",
-            f"| Maximum drawdown | {worst['selected']:.1%} | {worst['benchmark']:.1%} |",
+            f"| Total return | {percent(growth['selected'])} | {percent(growth['benchmark'])} |",
+            f"| Maximum drawdown | {percent(worst['selected'])} | {percent(worst['benchmark'])} |",
         ]
         if len(record) >= bt.DAYS:
             ratios = [f"{bt.sharpe(record[name] - record['cash']):.2f}" for name in ("selected", "benchmark")]

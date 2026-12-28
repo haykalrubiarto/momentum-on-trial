@@ -80,6 +80,15 @@ def test_matches_a_slow_day_by_day_simulation(prices):
     pd.testing.assert_series_equal(returns, pd.Series(expected), check_names=False, check_freq=False)
 
 
+def test_every_portfolio_starts_on_the_same_day():
+    days = pd.bdate_range("2007-06-01", "2008-12-31")
+    moves = np.random.default_rng(4).normal(0.0003, 0.01, (len(days), len(TICKERS)))
+    prices = pd.DataFrame(100 * np.exp(moves.cumsum(axis=0)), index=days, columns=TICKERS)
+    settings = dict(skip=0, held=2, signal="return", weighting="equal", cash_filter=False)
+    for targets in (bt.equal_weights(prices), *(bt.momentum_weights(prices, lookback=n, **settings) for n in (3, 12))):
+        assert bt.run(prices, targets)[0].index[0] == pd.Timestamp("2008-07-01")
+
+
 def test_benchmark_and_drawdown(prices):
     assert np.allclose(bt.equal_weights(prices).iloc[0].drop("BIL"), 0.1)
     assert bt.max_drawdown(pd.Series([0.1, -0.5, 0.2])) == pytest.approx(-0.5)

@@ -10,7 +10,7 @@ let current = winner;
 
 const minus = text => text.replace("-", "−");
 const num = x => minus((Math.abs(x) < 0.005 ? 0 : x).toFixed(2));
-const pct = x => minus((x * 100).toFixed(1)) + "%";
+const pct = x => minus((Math.abs(x) < 0.0005 ? 0 : x * 100).toFixed(1)) + "%";
 const times = x => x.toFixed(1) + "x";
 const dollars = x => "$" + (x / 1000).toFixed(2);
 
@@ -234,7 +234,7 @@ choices($("tries"), "tries", [[1, "1"], [10, "10"], [50, "50"], [256, "256"]], 2
 $("draw").addEventListener("click", draw);
 $("overlap").textContent = `The formal version of this test is the deflated Sharpe ratio. My 256 strategies often hold the same ETFs, so they amount to about ${Math.round(tests.independent_trials)} independent tries. Counting only those raises the score to ${num(tests.deflated_sharpe_independent_trials)}, which still fails.`;
 
-// Test 2. The same calculation as overfitting_probability in trial.py, from each block's sums.
+// Test 2. The same calculation as ranks_on_other_half in trial.py, from each block's sums.
 const N = blocks.days.length;
 function ratiosOn(inside, side) {
   const days = blocks.days.reduce((a, d, b) => a + (inside[b] === side ? d : 0), 0);
@@ -250,19 +250,9 @@ function rankAfter(inside) {
   const pick = first.indexOf(Math.max(...first));
   return second.filter(r => r >= second[pick]).length; // 1 is the best of 256
 }
-let rankCounts;
-function countRanks() {
-  const counts = Array(257).fill(0);
-  for (let mask = 0; mask < 1 << N; mask++) {
-    const inside = Array.from({ length: N }, (_, b) => Boolean(mask >> b & 1));
-    if (inside.filter(Boolean).length === N / 2) counts[rankAfter(inside)]++;
-  }
-  return counts;
-}
 let inside, place;
 function drawRanks() {
-  const holder = $("ranks"), height = 250, base = height - 46, bins = Array(32).fill(0);
-  rankCounts.forEach((c, rank) => { if (rank) bins[Math.floor((rank - 1) / 8)] += c; });
+  const holder = $("ranks"), height = 250, base = height - 46, bins = DATA.rank_groups;
   const { svg, width, add } = canvas(holder, height, `Where the chosen strategy ranked on the other half, over all 12,870 splits. It landed in the bottom half ${(tests.overfitting_probability * 100).toFixed(0)}% of the time.`);
   const slot = width / 32, y = c => (base - 48) * c / Math.max(...bins), mine = Math.floor((place - 1) / 8);
   bins.forEach((c, i) => {
@@ -329,9 +319,9 @@ async function loadRecord() {
 }
 loadRecord().then(text => { $("record").textContent = text; });
 
-function drawAll() { drawField(); drawStrategy(); drawLocked(); drawLuck(false); if (rankCounts) drawRanks(); }
+function drawAll() { drawField(); drawStrategy(); drawLocked(); drawLuck(false); drawRanks(); }
 draw();
+shuffle();
 drawAll();
-setTimeout(() => { rankCounts = countRanks(); shuffle(); });
 let lastWidth = innerWidth;
 addEventListener("resize", () => { if (innerWidth !== lastWidth) { lastWidth = innerWidth; drawAll(); } });

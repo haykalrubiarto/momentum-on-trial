@@ -1,6 +1,5 @@
 """Write site/data.js, the numbers behind the website. Only the selected variant is run past 2019."""
 import json
-from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 
 import numpy as np
@@ -8,7 +7,7 @@ import pandas as pd
 
 import backtest as bt
 from locked_test import END
-from trial import FIRST_DECISION
+from trial import ranks_on_other_half, run_variants
 
 BLOCKS = 16
 
@@ -31,16 +30,10 @@ def block_sums(active):
     }
 
 
-def variant_returns(variant):
-    prices = bt.load_prices()
-    return bt.run(prices, bt.momentum_weights(prices, **variant).loc[FIRST_DECISION:])[0]
-
-
 def main():
     prices = bt.load_prices()
-    benchmark, _ = bt.run(prices, bt.equal_weights(prices).loc[FIRST_DECISION:])
-    with ProcessPoolExecutor() as pool:
-        runs = list(pool.map(variant_returns, bt.VARIANTS, chunksize=8))
+    benchmark, _ = bt.run(prices, bt.equal_weights(prices))
+    runs = [returns for returns, _ in run_variants()]
     active = pd.DataFrame({i: r - benchmark for i, r in enumerate(runs)})
 
     development = json.loads(Path("results/development.json").read_text())
@@ -49,9 +42,11 @@ def main():
     data = {
         "variants": pd.read_csv("results/development_variants.csv").drop(columns="variant").to_dict("records"),
         "growth": [month_ends(r) for r in runs],
-        "selected_growth": month_ends(bt.run(later, bt.momentum_weights(later, **selected).loc[FIRST_DECISION:])[0]),
-        "benchmark_growth": month_ends(bt.run(later, bt.equal_weights(later).loc[FIRST_DECISION:])[0]),
+        "selected_growth": month_ends(bt.run(later, bt.momentum_weights(later, **selected))[0]),
+        "benchmark_growth": month_ends(bt.run(later, bt.equal_weights(later))[0]),
         "blocks": block_sums(active),
+        # splits per group of 8 ranks on the other half, best ranks first
+        "rank_groups": np.bincount((256 - ranks_on_other_half(active, BLOCKS)) // 8, minlength=32).tolist(),
         "development": development,
         "locked": json.loads(Path("results/locked_test.json").read_text()),
     }

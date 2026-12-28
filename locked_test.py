@@ -5,7 +5,7 @@ from pathlib import Path
 import numpy as np
 
 import backtest as bt
-from trial import COSTS, FIRST_DECISION
+from trial import COSTS
 
 START, END = "2020-01-01", "2026-12-24"
 
@@ -31,14 +31,14 @@ def evaluate(prices, variant, start):
     returns, report = {}, {}
     cash = prices[bt.CASH].pct_change().loc[start:]
     for name, target in targets.items():
-        daily, traded = bt.run(prices, target.loc[FIRST_DECISION:])
+        daily, traded = bt.run(prices, target)
         returns[name] = daily.loc[start:]
         report[name] = bt.summary(returns[name], cash, cash) | {"yearly_turnover": traded.loc[start:].sum() / len(cash) * bt.DAYS}
         del report[name]["information_ratio"]  # that was against cash; the real one is below
     active = returns["selected"] - returns["benchmark"]
     by_cost = {}
     for cost in COSTS:
-        chosen, base = (bt.run(prices, t.loc[FIRST_DECISION:], cost)[0].loc[start:] for t in targets.values())
+        chosen, base = (bt.run(prices, t, cost)[0].loc[start:] for t in targets.values())
         by_cost[f"{cost:.2%}"] = bt.sharpe(chosen - base)
     return {
         "period": [str(active.index[0].date()), str(active.index[-1].date())],

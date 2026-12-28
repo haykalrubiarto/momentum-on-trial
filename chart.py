@@ -12,21 +12,16 @@ import pandas as pd
 INK, MUTED, BLUE, ORANGE, PALE = "#191919", "#666666", "#257de0", "#f47230", "#c9d3df"
 
 
-def plain_axes(figure_size):
-    figure, axes = plt.subplots(figsize=figure_size, dpi=200)
-    axes.spines[["top", "right", "left"]].set_visible(False)
-    axes.spines["bottom"].set_color("#cccccc")
-    axes.tick_params(colors=MUTED, length=0)
-    return figure, axes
-
-
 if __name__ == "__main__":
     ratios = pd.read_csv("results/development_variants.csv")["information_ratio"]
     development = json.loads(Path("results/development.json").read_text())["tests"]
     later = json.loads(Path("results/locked_test.json").read_text())["information_ratio"]
     best, luck = development["best_information_ratio"], development["best_expected_from_luck"]
 
-    figure, axes = plain_axes((9, 5))
+    figure, axes = plt.subplots(figsize=(9, 5), dpi=200)
+    axes.spines[["top", "right", "left"]].set_visible(False)
+    axes.spines["bottom"].set_color("#cccccc")
+    axes.tick_params(colors=MUTED, length=0)
     edges = np.arange(-0.55, 0.21, 0.05)
     counts, _, bars = axes.hist(ratios, bins=edges, color=PALE, rwidth=0.94)
     bars[np.digitize(best, edges) - 1].set_facecolor(BLUE)

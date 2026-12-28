@@ -35,6 +35,8 @@ def test_site_blocks_reproduce_the_overfitting_probability():
         )
         bad.append((second >= second[first.argmax()]).sum() > 128)
     assert np.mean(bad) == DATA["development"]["tests"]["overfitting_probability"]
+    groups = DATA["rank_groups"]
+    assert len(groups) == 32 and sum(groups) == len(bad) and sum(groups[16:]) == sum(bad)
 
 
 def test_growth_matches_the_annual_returns():

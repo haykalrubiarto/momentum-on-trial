@@ -40,6 +40,10 @@ def test_a_revision_that_changes_the_record_stops_the_update():
             forward.extend(old, fresh)
 
 
+def test_tiny_losses_show_as_zero():
+    assert [forward.percent(x) for x in (-0.0003, 0.0003, -0.0012)] == ["0.0%", "0.0%", "-0.1%"]
+
+
 def test_page_covers_empty_short_and_long_records():
     prices = made_up_prices()
     held = bt.momentum_weights(prices, **SETTINGS).iloc[-1]
