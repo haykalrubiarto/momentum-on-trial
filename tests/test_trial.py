@@ -74,9 +74,9 @@ def test_active_statistics_by_hand():
     assert figures["deflated_sharpe"] == pytest.approx(by_hand, abs=1e-4)
 
 
-def test_strength_matches_simulated_strategies():
+def test_how_hard_to_pass_matches_simulated_strategies():
     days, hurdle = 2520, 0.4 / 252**0.5
-    figures = trial.strength(0.02, hurdle, days, 0, 3)
+    figures = trial.how_hard_to_pass(0.02, hurdle, days, 0, 3)
     needed = figures["information_ratio_needed_to_pass"]
     assert trial.deflated_sharpe(needed / 252**0.5, hurdle, days, 0, 3) >= 0.95
     assert trial.deflated_sharpe((needed - 0.01) / 252**0.5, hurdle, days, 0, 3) < 0.95
@@ -84,6 +84,15 @@ def test_strength_matches_simulated_strategies():
     returns = np.random.default_rng(10).normal(0.5 / 252**0.5, 1, (4000, days))
     measured = returns.mean(axis=1) / returns.std(axis=1, ddof=1) * 252**0.5
     assert figures["chance_of_passing_by_true_ratio"]["0.5"] == pytest.approx((measured >= needed).mean(), abs=0.02)
+
+
+def test_luck_tests_let_each_cost_pick_its_own_winner(monkeypatch):
+    seen = []
+    monkeypatch.setattr(trial.bt, "run", lambda prices, targets, cost: (0.0, None))
+    monkeypatch.setattr(trial, "active_statistics", lambda active, best: seen.append(best) or {"deflated_sharpe": best, "overfitting_probability": 1})
+    good, bad = (pd.Series([0.02, 0.03]), None), (pd.Series([0.02, -0.03]), None)
+    results = trial.luck_tests_by_cost(None, None, {0: (good, bad), 0.001: (bad, good)})
+    assert seen == [0, 1] and list(results) == ["0.00%", "0.10%"]
 
 
 def test_averages_by_setting_by_hand():

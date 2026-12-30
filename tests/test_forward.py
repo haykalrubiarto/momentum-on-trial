@@ -26,6 +26,12 @@ def test_record_grows_the_same_way_whenever_it_is_updated():
     pd.testing.assert_frame_equal(record, whole, check_freq=False)
 
 
+def test_trades_are_recorded_on_the_day_after_each_month_ends():
+    record = forward.forward_returns(made_up_prices(), SETTINGS)
+    traded = record.index[record["benchmark_traded"] > 0]
+    assert traded[0] == pd.Timestamp("2027-01-01") and len(traded) == 6  # January to June
+
+
 def test_recorded_days_are_never_rewritten():
     old = pd.DataFrame({"selected": [0.01]}, index=pd.to_datetime(["2026-12-28"]))
     fresh = pd.DataFrame({"selected": [0.0101, 0.02]}, index=pd.to_datetime(["2026-12-28", "2026-12-29"]))
@@ -51,4 +57,6 @@ def test_page_covers_empty_short_and_long_records():
     assert "Nothing has been recorded yet" in forward.page(record.iloc[:0], held, prices.index[-1])
     assert ", 1 trading day, after costs" in forward.page(record.iloc[:1], held, prices.index[-1])
     assert "appear after one year" in forward.page(record, held, prices.index[-1])
+    assert f"{record['selected_traded'].sum():.1f}x" in forward.page(record, held, prices.index[-1])
+    assert "| Volatility |" in forward.page(pd.concat([record] * 3), held, prices.index[-1])
     assert "Sharpe ratio over cash" in forward.page(pd.concat([record] * 3), held, prices.index[-1])

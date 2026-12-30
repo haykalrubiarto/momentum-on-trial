@@ -6,7 +6,7 @@ import pandas as pd
 import pytest
 
 import backtest as bt
-from locked_test import bootstrap_interval, evaluate
+from locked_test import bootstrap_interval, evaluate, save_once
 
 
 def test_interval_matches_theory_on_independent_returns():
@@ -29,6 +29,13 @@ def test_the_selected_variant_is_the_best_of_the_development_table():
     best = table.loc[table["information_ratio"].idxmax()]
     chosen = json.loads(Path("results/development.json").read_text())["selected_variant"]
     assert all(best[name] == value for name, value in chosen.items())
+
+
+def test_a_saved_result_is_never_replaced(tmp_path):
+    path = tmp_path / "locked_test.json"
+    assert "Saved" in save_once("first", path)
+    assert "replay" in save_once("second", path)
+    assert path.read_text() == "first\n"
 
 
 def test_evaluate_counts_only_the_locked_days_and_favours_the_right_side():

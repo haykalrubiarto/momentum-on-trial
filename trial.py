@@ -10,16 +10,23 @@ import pandas as pd
 
 import backtest as bt
 
-COSTS = (0, 0.0005, 0.001, 0.002, 0.003)
 NORMAL = NormalDist()
 EULER = 0.5772156649015329
-PASS_MARK = 0.95  # for the deflated Sharpe ratio, from the protocol
+PASS_MARK = 0.95  # the deflated Sharpe ratio must reach this, from the protocol
+OVERFITTING_LIMIT = 0.05  # the overfitting probability must stay below this, also from the protocol
 
 
 def expected_best_sharpe(trial_sharpes, trials):
-    """The best Sharpe ratio that this many skill-free trials would be expected to produce."""
+    """The best Sharpe ratio that this many skill-free trials would be expected to produce.
+
+    This is the estimate in Bailey and Lopez de Prado (2014) for the average highest of many draws from a bell curve.
+    """
     spread = np.std(trial_sharpes, ddof=1)
-    return spread * ((1 - EULER) * NORMAL.inv_cdf(1 - 1 / trials) + EULER * NORMAL.inv_cdf(1 - 1 / (trials * np.e)))
+    # One draw in `trials` lands above the first level, and one in 2.718 times as many lands above the second.
+    # The average highest draw lies between them, and for many trials Euler's constant says how far along.
+    one_in_n = NORMAL.inv_cdf(1 - 1 / trials)
+    one_in_more = NORMAL.inv_cdf(1 - 1 / (trials * np.e))
+    return spread * ((1 - EULER) * one_in_n + EULER * one_in_more)
 
 
 def deflated_sharpe(sharpe, hurdle, days, skew, kurtosis):
@@ -28,7 +35,7 @@ def deflated_sharpe(sharpe, hurdle, days, skew, kurtosis):
     return NORMAL.cdf((sharpe - hurdle) * (days - 1) ** 0.5 / error)
 
 
-def strength(sharpe, hurdle, days, skew, kurtosis):
+def how_hard_to_pass(sharpe, hurdle, days, skew, kurtosis):
     """How hard the deflated Sharpe test was to pass. Added after the results were known, and decides nothing."""
     per_year = bt.DAYS**0.5
     for needed in np.arange(0, 10, 0.01):
@@ -98,7 +105,7 @@ def active_statistics(active, selected):
         "independent_trials": independent,
         "deflated_sharpe_independent_trials": deflated_sharpe(per_day[selected], looser_hurdle, **shape),
         "overfitting_probability": overfitting_probability(active),
-        "strength": strength(per_day[selected], hurdle, **shape),
+        "strength": how_hard_to_pass(per_day[selected], hurdle, **shape),
     }
 
 
@@ -122,14 +129,29 @@ def averages_by_setting(table):
     return pd.DataFrame(rows)
 
 
+def luck_tests_by_cost(prices, benchmark_targets, runs):
+    """Both luck tests again at every trading cost, letting each cost pick its own best variant. Decides nothing."""
+    results = {}
+    for cost, variant_runs in runs.items():
+        benchmark, _ = bt.run(prices, benchmark_targets, cost)
+        active = pd.DataFrame({i: returns - benchmark for i, (returns, _) in enumerate(variant_runs)})
+        figures = active_statistics(active, (active.mean() / active.std()).idxmax())
+        results[f"{cost:.2%}"] = {name: figures[name] for name in ("deflated_sharpe", "overfitting_probability")}
+    return results
+
+
 def run_variant(variant):
+    """The variant's returns and trades at every trading cost, in the order of bt.COSTS."""
     prices = bt.load_prices()
-    return bt.run(prices, bt.momentum_weights(prices, **variant))
+    targets = bt.momentum_weights(prices, **variant)
+    return [bt.run(prices, targets, cost) for cost in bt.COSTS]
 
 
 def run_variants():
+    """For each trading cost, the runs of all 256 variants."""
     with ProcessPoolExecutor() as pool:
-        return list(pool.map(run_variant, bt.VARIANTS, chunksize=8))
+        by_variant = list(pool.map(run_variant, bt.VARIANTS, chunksize=8))
+    return dict(zip(bt.COSTS, zip(*by_variant)))
 
 
 def main():
@@ -137,17 +159,14 @@ def main():
     benchmark_targets = bt.equal_weights(prices)
     benchmark, benchmark_traded = bt.run(prices, benchmark_targets)
     cash = prices[bt.CASH].pct_change().loc[benchmark.index]
-    runs = run_variants()
+    runs_by_cost = run_variants()
+    runs = runs_by_cost[bt.COST]
     active = pd.DataFrame({i: returns - benchmark for i, (returns, _) in enumerate(runs)})
 
     years = len(benchmark) / bt.DAYS
     table = results_table(runs, benchmark, cash)
     selected = int(table["information_ratio"].idxmax())
     selected_targets = bt.momentum_weights(prices, **bt.VARIANTS[selected])
-    by_cost = {}
-    for cost in COSTS:
-        base, _ = bt.run(prices, benchmark_targets, cost)
-        by_cost[f"{cost:.2%}"] = bt.sharpe(bt.run(prices, selected_targets, cost)[0] - base)
 
     report = {
         "period": [str(benchmark.index[0].date()), str(benchmark.index[-1].date())],
@@ -156,7 +175,8 @@ def main():
         "benchmark": bt.summary(benchmark, cash) | {"yearly_turnover": benchmark_traded.sum() / years},
         "variants_beating_benchmark": int((table["information_ratio"] > 0).sum()),
         "tests": active_statistics(active, selected),
-        "selected_information_ratio_by_cost": by_cost,
+        "selected_information_ratio_by_cost": bt.ratio_by_cost(prices, selected_targets, benchmark_targets),
+        "luck_tests_by_cost": luck_tests_by_cost(prices, benchmark_targets, runs_by_cost),
     }
     Path("results").mkdir(exist_ok=True)
     table.to_csv("results/development_variants.csv", index_label="variant", float_format="%.6f")

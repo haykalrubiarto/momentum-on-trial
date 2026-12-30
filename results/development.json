@@ -12,28 +12,28 @@
     "cash_filter": false
   },
   "selected": {
-    "annual_return": 0.07550600713732902,
-    "volatility": 0.11981103534903195,
-    "sharpe": 0.6301281813115446,
-    "max_drawdown": -0.1915444702845328,
-    "information_ratio": 0.16659766661589345,
-    "yearly_turnover": 3.5212087319382745
+    "annual_return": 0.07550584081177325,
+    "volatility": 0.1198110580305546,
+    "sharpe": 0.6301273150437344,
+    "max_drawdown": -0.19154447664176455,
+    "information_ratio": 0.1665962809414441,
+    "yearly_turnover": 3.5212086497061366
   },
   "benchmark": {
-    "annual_return": 0.057041996219441504,
-    "volatility": 0.12453420080667893,
-    "sharpe": 0.4701669466335169,
-    "max_drawdown": -0.33466876917727906,
-    "yearly_turnover": 0.455906703762157
+    "annual_return": 0.05704198261824267,
+    "volatility": 0.12453425425653955,
+    "sharpe": 0.4701674714371631,
+    "max_drawdown": -0.3346686943907937,
+    "yearly_turnover": 0.4559065859605604
   },
   "variants_beating_benchmark": 44,
   "tests": {
-    "best_information_ratio": 0.16659766661589345,
-    "best_expected_from_luck": 0.3987304737222309,
-    "deflated_sharpe": 0.2155849658105521,
-    "average_correlation": 0.6883594368616363,
-    "independent_trials": 80.46834360028275,
-    "deflated_sharpe_independent_trials": 0.27396483055174314,
+    "best_information_ratio": 0.1665962809414441,
+    "best_expected_from_luck": 0.3987305594618334,
+    "deflated_sharpe": 0.2155835017751559,
+    "average_correlation": 0.688358641749397,
+    "independent_trials": 80.46854635390378,
+    "deflated_sharpe_independent_trials": 0.2739630348585599,
     "overfitting_probability": 0.6737373737373737,
     "strength": {
       "information_ratio_needed_to_pass": 0.89,
@@ -43,14 +43,36 @@
         "0.75": 0.3175363218420242,
         "1.0": 0.6453883435641472
       },
-      "probability_true_ratio_above_zero": 0.713947274150634
+      "probability_true_ratio_above_zero": 0.7139456791894607
     }
   },
   "selected_information_ratio_by_cost": {
-    "0.00%": 0.19715885084228055,
-    "0.05%": 0.18188085733854537,
-    "0.10%": 0.16659766661589345,
-    "0.20%": 0.13602321445190602,
-    "0.30%": 0.10545052859763246
+    "0.00%": 0.19715747640844827,
+    "0.05%": 0.18187947722513556,
+    "0.10%": 0.1665962809414441,
+    "0.20%": 0.1360218180183564,
+    "0.30%": 0.10544912190036945
+  },
+  "luck_tests_by_cost": {
+    "0.00%": {
+      "deflated_sharpe": 0.27887283731392665,
+      "overfitting_probability": 0.6146076146076146
+    },
+    "0.05%": {
+      "deflated_sharpe": 0.2308057603640456,
+      "overfitting_probability": 0.6467754467754467
+    },
+    "0.10%": {
+      "deflated_sharpe": 0.2155835017751559,
+      "overfitting_probability": 0.6737373737373737
+    },
+    "0.20%": {
+      "deflated_sharpe": 0.18701701929253112,
+      "overfitting_probability": 0.7147630147630147
+    },
+    "0.30%": {
+      "deflated_sharpe": 0.15516797160417523,
+      "overfitting_probability": 0.72004662004662
+    }
   }
 }

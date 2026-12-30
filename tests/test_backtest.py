@@ -141,6 +141,15 @@ def test_summary_by_hand():
     assert figures["max_drawdown"] == 0
 
 
+def test_ratio_by_cost_matches_separate_runs(prices):
+    targets, even = bt.momentum_weights(prices, **bt.VARIANTS[0]), bt.equal_weights(prices)
+    start = prices.index[-200]
+    ratios = bt.ratio_by_cost(prices, targets, even, start)
+    active = (bt.run(prices, targets, 0.002)[0] - bt.run(prices, even, 0.002)[0]).loc[start:]
+    assert ratios["0.20%"] == bt.sharpe(active)
+    assert list(ratios) == ["0.00%", "0.05%", "0.10%", "0.20%", "0.30%"]
+
+
 def test_missing_prices_say_what_to_run(tmp_path, monkeypatch):
     monkeypatch.chdir(tmp_path)
     with pytest.raises(SystemExit, match="python fetch_data.py"):

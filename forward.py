@@ -5,16 +5,20 @@ from pathlib import Path
 import pandas as pd
 
 import backtest as bt
+from locked_test import END
 
-LAST_SEEN = "2026-12-24"  # the last trading day before the selected variant was committed
+LAST_SEEN = END  # the last trading day before the selected variant was committed
 RECORD = Path("forward/returns.csv")
 
 
 def forward_returns(prices, variant):
-    """Daily returns after LAST_SEEN, continuing the portfolios already held on that day."""
-    chosen, _ = bt.run(prices, bt.momentum_weights(prices, **variant))
-    even, _ = bt.run(prices, bt.equal_weights(prices))
+    """Daily returns and trades after LAST_SEEN, continuing the portfolios already held on that day."""
+    chosen, chosen_traded = bt.run(prices, bt.momentum_weights(prices, **variant))
+    even, even_traded = bt.run(prices, bt.equal_weights(prices))
     table = pd.DataFrame({"selected": chosen, "benchmark": even, "cash": prices[bt.CASH].pct_change()})
+    # The fraction of each portfolio traded that day, which is 0 on most days.
+    table["selected_traded"] = chosen_traded.reindex(table.index, fill_value=0.0)
+    table["benchmark_traded"] = even_traded.reindex(table.index, fill_value=0.0)
     return table.loc[table.index > LAST_SEEN]
 
 
@@ -44,6 +48,7 @@ def page(record, holdings, checked):
     else:
         growth = (1 + record[["selected", "benchmark"]]).prod() - 1
         worst = record[["selected", "benchmark"]].apply(bt.max_drawdown)
+        traded = record[["selected_traded", "benchmark_traded"]].sum()
         lines += [
             f"**{record.index[0]:%d %B %Y} to {record.index[-1]:%d %B %Y}, {len(record)} trading {'day' if len(record) == 1 else 'days'}, after costs**",
             "",
@@ -51,12 +56,17 @@ def page(record, holdings, checked):
             "|---|---|---|",
             f"| Total return | {percent(growth['selected'])} | {percent(growth['benchmark'])} |",
             f"| Maximum drawdown | {percent(worst['selected'])} | {percent(worst['benchmark'])} |",
+            f"| Turnover so far, buys plus sells | {traded['selected_traded']:.1f}x | {traded['benchmark_traded']:.1f}x |",
         ]
         if len(record) >= bt.DAYS:
+            swings = record[["selected", "benchmark"]].std() * bt.DAYS**0.5
             ratios = [f"{bt.sharpe(record[name] - record['cash']):.2f}" for name in ("selected", "benchmark")]
-            lines += [f"| Sharpe ratio over cash | {ratios[0]} | {ratios[1]} |"]
+            lines += [
+                f"| Volatility | {percent(swings['selected'])} | {percent(swings['benchmark'])} |",
+                f"| Sharpe ratio over cash | {ratios[0]} | {ratios[1]} |",
+            ]
         else:
-            lines += ["", "Sharpe ratios appear after one year. Before that they are mostly noise."]
+            lines += ["", "Volatility and Sharpe ratios appear after one year. Before that they are mostly noise."]
     held = ", ".join(holdings[holdings > 0].index)
     lines += ["", f"**Held now, in equal parts at the last rebalance:** {held}", "", f"Prices checked through {checked:%d %B %Y}. Daily figures: [`forward/returns.csv`](forward/returns.csv)"]
     return "\n".join(lines) + "\n"

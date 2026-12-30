@@ -8,6 +8,7 @@ import pandas as pd
 PRICES = Path("data/prices.csv")
 CASH = "BIL"
 COST = 0.001
+COSTS = (0, 0.0005, 0.001, 0.002, 0.003)  # the protocol asks for results at each of these
 DAYS = 252
 DEVELOPMENT_END = "2019-12-31"
 FIRST_DECISION = "2008-06-30"  # every portfolio starts here, so shorter lookbacks get no head start
@@ -104,6 +105,17 @@ def run(prices, targets, cost=COST):
 
 def sharpe(returns):
     return returns.mean() / returns.std() * DAYS**0.5
+
+
+
+def ratio_by_cost(prices, targets, benchmark_targets, start=None):
+    """The information ratio at each trading cost, on the days from `start` on."""
+    ratios = {}
+    for cost in COSTS:
+        returns, _ = run(prices, targets, cost)
+        benchmark, _ = run(prices, benchmark_targets, cost)
+        ratios[f"{cost:.2%}"] = sharpe((returns - benchmark).loc[start:])
+    return ratios
 
 
 def max_drawdown(returns):

@@ -5,9 +5,9 @@ from pathlib import Path
 import numpy as np
 
 import backtest as bt
-from trial import COSTS
 
 START, END = "2020-01-01", "2026-12-24"
+RESULT = Path("results/locked_test.json")
 
 
 def resampled_rows(days, block, rng):
@@ -44,22 +44,26 @@ def evaluate(prices, variant, start):
         returns[name] = daily.loc[start:]
         report[name] = bt.summary(returns[name], cash) | {"yearly_turnover": traded.loc[start:].sum() / len(cash) * bt.DAYS}
     active = returns["selected"] - returns["benchmark"]
-    by_cost = {}
-    for cost in COSTS:
-        chosen, base = (bt.run(prices, t, cost)[0].loc[start:] for t in targets.values())
-        by_cost[f"{cost:.2%}"] = bt.sharpe(chosen - base)
     return {
         "period": [str(active.index[0].date()), str(active.index[-1].date())],
         "selected_variant": variant,
         **report,
         "information_ratio": bt.sharpe(active),
         "information_ratio_95_interval": bootstrap_interval(active),
-        "information_ratio_by_cost": by_cost,
+        "information_ratio_by_cost": bt.ratio_by_cost(prices, targets["selected"], targets["benchmark"], start),
     }
+
+
+def save_once(text, path=RESULT):
+    """The test is opened once, so a result that is already saved is never replaced."""
+    if path.exists():
+        return f"This is a replay. {path} keeps the result recorded when the test was first opened."
+    path.write_text(text + "\n")
+    return f"Saved {path}"
 
 
 if __name__ == "__main__":
     variant = json.loads(Path("results/development.json").read_text())["selected_variant"]
     text = json.dumps(evaluate(bt.load_prices(END), variant, START), indent=2)
-    Path("results/locked_test.json").write_text(text + "\n")
     print(text)
+    print(save_once(text))

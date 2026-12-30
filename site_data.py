@@ -7,9 +7,10 @@ import pandas as pd
 
 import backtest as bt
 from locked_test import END
-from trial import ranks_on_other_half, run_variants
+from trial import OVERFITTING_LIMIT, PASS_MARK, ranks_on_other_half, run_variants
 
 BLOCKS = 16
+GROUP = 8  # neighbouring ranks drawn as one bar
 
 
 def month_ends(returns):
@@ -33,7 +34,7 @@ def block_sums(active):
 def main():
     prices = bt.load_prices()
     benchmark, _ = bt.run(prices, bt.equal_weights(prices))
-    runs = [returns for returns, _ in run_variants()]
+    runs = [returns for returns, _ in run_variants()[bt.COST]]
     active = pd.DataFrame({i: r - benchmark for i, r in enumerate(runs)})
 
     development = json.loads(Path("results/development.json").read_text())
@@ -45,8 +46,9 @@ def main():
         "selected_growth": month_ends(bt.run(later, bt.momentum_weights(later, **selected))[0]),
         "benchmark_growth": month_ends(bt.run(later, bt.equal_weights(later))[0]),
         "blocks": block_sums(active),
-        # splits per group of 8 ranks on the other half, best ranks first
-        "rank_groups": np.bincount((256 - ranks_on_other_half(active, BLOCKS)) // 8, minlength=32).tolist(),
+        # splits per group of ranks on the other half, best ranks first
+        "rank_groups": np.bincount((len(runs) - ranks_on_other_half(active, BLOCKS)) // GROUP, minlength=len(runs) // GROUP).tolist(),
+        "pass_marks": {"deflated_sharpe": PASS_MARK, "overfitting_probability": OVERFITTING_LIMIT},
         "development": development,
         "locked": json.loads(Path("results/locked_test.json").read_text()),
     }

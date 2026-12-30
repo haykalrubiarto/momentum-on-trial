@@ -6,6 +6,7 @@ import numpy as np
 import pytest
 
 import backtest as bt
+import trial
 
 DATA = json.loads(Path("site/data.js").read_text().removeprefix("const DATA = ").rstrip(";\n"))
 
@@ -14,6 +15,10 @@ def test_site_shows_the_saved_results():
     for name in ("development", "locked"):
         source = {"development": "development", "locked": "locked_test"}[name]
         assert DATA[name] == json.loads(Path(f"results/{source}.json").read_text())
+
+
+def test_site_uses_the_pass_marks_from_the_code():
+    assert DATA["pass_marks"] == {"deflated_sharpe": trial.PASS_MARK, "overfitting_probability": trial.OVERFITTING_LIMIT}
 
 
 def test_block_sums_reproduce_every_information_ratio():
