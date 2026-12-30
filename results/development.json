@@ -12,35 +12,45 @@
     "cash_filter": false
   },
   "selected": {
-    "annual_return": 0.07550594386276521,
-    "volatility": 0.11981105879119393,
-    "sharpe": 0.6301283237631754,
-    "max_drawdown": -0.19154451153375052,
-    "information_ratio": 0.16659708094687997,
-    "yearly_turnover": 3.5212086895321484
+    "annual_return": 0.07550600713732902,
+    "volatility": 0.11981103534903195,
+    "sharpe": 0.6301281813115446,
+    "max_drawdown": -0.1915444702845328,
+    "information_ratio": 0.16659766661589345,
+    "yearly_turnover": 3.5212087319382745
   },
   "benchmark": {
-    "annual_return": 0.05704199240743835,
-    "volatility": 0.12453428089615028,
-    "sharpe": 0.4701678005753439,
-    "max_drawdown": -0.33466871325555736,
-    "yearly_turnover": 0.45590684244159513
+    "annual_return": 0.057041996219441504,
+    "volatility": 0.12453420080667893,
+    "sharpe": 0.4701669466335169,
+    "max_drawdown": -0.33466876917727906,
+    "yearly_turnover": 0.455906703762157
   },
   "variants_beating_benchmark": 44,
   "tests": {
-    "best_information_ratio": 0.16659708094687997,
-    "best_expected_from_luck": 0.39873082895995043,
-    "deflated_sharpe": 0.21558402677323152,
-    "average_correlation": 0.6883592204857317,
-    "independent_trials": 80.46839877613841,
-    "deflated_sharpe_independent_trials": 0.2739637794236613,
-    "overfitting_probability": 0.6737373737373737
+    "best_information_ratio": 0.16659766661589345,
+    "best_expected_from_luck": 0.3987304737222309,
+    "deflated_sharpe": 0.2155849658105521,
+    "average_correlation": 0.6883594368616363,
+    "independent_trials": 80.46834360028275,
+    "deflated_sharpe_independent_trials": 0.27396483055174314,
+    "overfitting_probability": 0.6737373737373737,
+    "strength": {
+      "information_ratio_needed_to_pass": 0.89,
+      "chance_of_passing_by_true_ratio": {
+        "0.25": 0.015018711342158653,
+        "0.5": 0.09306777650094133,
+        "0.75": 0.3175363218420242,
+        "1.0": 0.6453883435641472
+      },
+      "probability_true_ratio_above_zero": 0.713947274150634
+    }
   },
   "selected_information_ratio_by_cost": {
-    "0.00%": 0.1971582685883639,
-    "0.05%": 0.18188027343463478,
-    "0.10%": 0.16659708094687997,
-    "0.20%": 0.1360226249103537,
-    "0.30%": 0.10544993473276877
+    "0.00%": 0.19715885084228055,
+    "0.05%": 0.18188085733854537,
+    "0.10%": 0.16659766661589345,
+    "0.20%": 0.13602321445190602,
+    "0.30%": 0.10545052859763246
   }
 }

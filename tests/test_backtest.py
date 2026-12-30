@@ -100,3 +100,48 @@ def test_locked_period_stays_shut_by_default(tmp_path, monkeypatch):
     (tmp_path / "data").mkdir()
     pd.DataFrame({"SPY": 1.0}, index=pd.bdate_range("2019-12-01", "2020-02-01")).to_csv("data/prices.csv", index_label="date")
     assert bt.load_prices().index[-1] == pd.Timestamp("2019-12-31")
+
+
+def prices_from_moves(moves):
+    """Turn daily moves into prices. The first row is the starting price, so it has no move."""
+    days = pd.bdate_range("2010-01-01", periods=len(next(iter(moves.values()))) + 1)
+    return pd.DataFrame({name: 100 * np.append(1, np.cumprod(1 + move)) for name, move in moves.items()}, index=days)
+
+
+def test_risk_adjusted_ranking_prefers_the_smoother_climb():
+    up_down = np.tile([1, -1], 60)
+    prices = prices_from_moves({"SMOOTH": 0.001 + 0.001 * up_down, "WILD": 0.0025 + 0.03 * up_down, "BIL": 0 * up_down})
+    settings = dict(lookback=3, skip=0, held=1, weighting="equal", cash_filter=False)
+    assert bt.momentum_weights(prices, signal="return", **settings).iloc[-1]["WILD"] == 1
+    assert bt.momentum_weights(prices, signal="risk_adjusted", **settings).iloc[-1]["SMOOTH"] == 1
+
+
+def test_inverse_volatility_uses_the_last_63_days():
+    # 1 June 2010 is day 107, so the 31 May decision sees moves 0 to 105, and its last 63 are moves 43 to 105.
+    up_down = np.tile([1, -1], 60)
+    calm, wild = 0.01 * up_down, 0.02 * up_down
+    calm[:43] = 0.09 * up_down[:43]  # too old to count
+    calm[96:], wild[96:] = 0.01 * up_down[96:], 0.01 * up_down[96:]  # equally calm at the end
+    prices = prices_from_moves({"A": calm, "B": wild, "BIL": 0 * up_down})
+    settings = dict(lookback=3, skip=0, held=2, signal="return", weighting="inverse_vol", cash_filter=False)
+    weights = bt.momentum_weights(prices, **settings).loc["2010-05-31"]
+    vol_a, vol_b = np.std(calm[43:106], ddof=1), np.std(wild[43:106], ddof=1)
+    assert vol_b > 1.5 * vol_a
+    assert weights["A"] == pytest.approx(vol_b / (vol_a + vol_b))
+
+
+def test_summary_by_hand():
+    days = pd.bdate_range("2010-01-01", periods=4)
+    returns = pd.Series([0.02, 0.04, 0.02, 0.04], index=days)
+    figures = bt.summary(returns, cash=pd.Series(0.01, index=days))
+    spread = (4 * 0.01**2 / 3) ** 0.5  # every return is 0.01 away from the 0.03 average
+    assert figures["volatility"] == pytest.approx(spread * 252**0.5)
+    assert figures["sharpe"] == pytest.approx((0.03 - 0.01) / spread * 252**0.5)
+    assert figures["annual_return"] == pytest.approx((1.02 * 1.04 * 1.02 * 1.04) ** (252 / 4) - 1)
+    assert figures["max_drawdown"] == 0
+
+
+def test_missing_prices_say_what_to_run(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    with pytest.raises(SystemExit, match="python fetch_data.py"):
+        bt.load_prices()

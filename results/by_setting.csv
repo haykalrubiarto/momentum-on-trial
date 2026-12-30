@@ -1,0 +1,17 @@
+setting,value,average_information_ratio,beat_benchmark
+lookback,3,-0.081,0.266
+lookback,6,-0.135,0.109
+lookback,9,-0.176,0.125
+lookback,12,-0.162,0.188
+skip,0,-0.144,0.148
+skip,1,-0.132,0.195
+held,2,-0.275,0.000
+held,3,-0.147,0.109
+held,4,-0.080,0.281
+held,5,-0.051,0.297
+signal,return,-0.102,0.242
+signal,risk_adjusted,-0.175,0.102
+weighting,equal,-0.154,0.117
+weighting,inverse_vol,-0.123,0.227
+cash_filter,False,-0.113,0.266
+cash_filter,True,-0.164,0.078

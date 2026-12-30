@@ -1,24 +1,33 @@
 """Momentum variants, the equal-weight benchmark, and a monthly backtest with trading costs."""
 from itertools import product
+from pathlib import Path
 
 import numpy as np
 import pandas as pd
 
+PRICES = Path("data/prices.csv")
 CASH = "BIL"
 COST = 0.001
 DAYS = 252
 DEVELOPMENT_END = "2019-12-31"
 FIRST_DECISION = "2008-06-30"  # every portfolio starts here, so shorter lookbacks get no head start
 
-VARIANTS = [
-    dict(zip(("lookback", "skip", "held", "signal", "weighting", "cash_filter"), values))
-    for values in product((3, 6, 9, 12), (0, 1), (2, 3, 4, 5), ("return", "risk_adjusted"), ("equal", "inverse_vol"), (False, True))
-]
+SETTINGS = {
+    "lookback": (3, 6, 9, 12),
+    "skip": (0, 1),
+    "held": (2, 3, 4, 5),
+    "signal": ("return", "risk_adjusted"),
+    "weighting": ("equal", "inverse_vol"),
+    "cash_filter": (False, True),
+}
+VARIANTS = [dict(zip(SETTINGS, values)) for values in product(*SETTINGS.values())]
 
 
 def load_prices(end=DEVELOPMENT_END):
     """Stops before the locked test by default. Pass end=None only to open it."""
-    return pd.read_csv("data/prices.csv", index_col="date", parse_dates=True).loc[:end]
+    if not PRICES.exists():
+        raise SystemExit("No prices found. Run this first: python fetch_data.py")
+    return pd.read_csv(PRICES, index_col="date", parse_dates=True).loc[:end]
 
 
 def decision_days(prices):
@@ -64,23 +73,31 @@ def equal_weights(prices):
 
 
 def run(prices, targets, cost=COST):
-    """Trade to each target at the next day's close. Return daily net returns and the fraction traded each time."""
+    """Trade to each target at the next day's close. Return daily net returns and the fraction traded each time.
+
+    The fraction counts buys and sells, so replacing the whole portfolio is 2.
+    """
     targets = targets.loc[FIRST_DECISION:]
     values = prices.to_numpy()
-    trade_rows = prices.index.get_indexer(targets.index) + 1
-    ends = np.append(trade_rows[1:], len(values) - 1)
-    worth = np.ones(len(values))
-    holdings = np.zeros(values.shape[1])
+    trade_rows = prices.index.get_indexer(targets.index) + 1  # the day after each decision
+    next_trades = np.append(trade_rows[1:], len(values) - 1)
+    worth = np.ones(len(values))  # the portfolio's value at each close, starting from 1
+    holdings = np.zeros(values.shape[1])  # the amount held in each fund
     total = 1.0
     traded = []
-    for start, end, target in zip(trade_rows, ends, targets.to_numpy()):
+    for trade, next_trade, target in zip(trade_rows, next_trades, targets.to_numpy()):
+        # Rebalance, and pay the cost on everything bought or sold.
         amount = np.abs(total * target - holdings).sum()
         traded.append(amount / total)
         total -= cost * amount
-        path = values[start : end + 1] / values[start] * (total * target)
-        worth[start : end + 1] = path.sum(axis=1)
-        holdings, total = path[-1], worth[end]
-        # `end` is the next trading day: its value is overwritten after that day's costs
+
+        # Hold until the next trade: each position grows with its own price.
+        growth = values[trade : next_trade + 1] / values[trade]
+        positions = growth * (total * target)
+        worth[trade : next_trade + 1] = positions.sum(axis=1)
+
+        # The next trade starts from here, and replaces that day's value with the one after costs.
+        holdings, total = positions[-1], worth[next_trade]
     returns = pd.Series(worth, index=prices.index).pct_change().iloc[trade_rows[0] :]
     return returns, pd.Series(traded, index=prices.index[trade_rows])
 
@@ -94,12 +111,11 @@ def max_drawdown(returns):
     return (worth / np.maximum.accumulate(worth) - 1).min()
 
 
-def summary(returns, benchmark, cash):
-    """The figures the protocol asks for. All three inputs are daily returns over the same days."""
+def summary(returns, cash):
+    """The figures the protocol asks for in every period. Both inputs are daily returns over the same days."""
     return {
         "annual_return": (1 + returns).prod() ** (DAYS / len(returns)) - 1,
         "volatility": returns.std() * DAYS**0.5,
         "sharpe": sharpe(returns - cash),
         "max_drawdown": max_drawdown(returns),
-        "information_ratio": sharpe(returns - benchmark),
     }

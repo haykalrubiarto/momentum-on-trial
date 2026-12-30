@@ -98,3 +98,9 @@ Clarified after the development run, before opening the locked test. No rule cha
 Clarified on 28 December 2026, after all results were known. No verdict changed.
 
 - When two variants tie for best in the overfitting test, the first one in the list is picked. Before this, rounding noise decided, and the result moved between 67.4% and 67.7%. It is now 67.4%, and `results/` was saved again from freshly downloaded prices. The locked test was not run again.
+
+Added on 30 December 2026, after all results were known. No rule or verdict changed, and none of this decides anything.
+
+- `trial.py` now also works out how hard the deflated Sharpe test was to pass (`strength` in `results/development.json`) and averages the 256 results by setting (`results/by_setting.csv`).
+- "Turnover" counts both buys and sells, so replacing the whole portfolio is 2. The label now says so. The figures are the same.
+- The development results were saved again from freshly downloaded prices, which moved some figures in the sixth or seventh digit. The locked test result was left as first recorded.

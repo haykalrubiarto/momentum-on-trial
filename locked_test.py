@@ -10,17 +10,26 @@ from trial import COSTS
 START, END = "2020-01-01", "2026-12-24"
 
 
+def resampled_rows(days, block, rng):
+    """Row numbers for one bootstrap sample: runs of consecutive days, each starting at a random day.
+
+    Runs last `block` days on average, which keeps the way nearby days move together. They wrap round at the end.
+    """
+    rows = np.arange(days)
+    opens_run = rng.random(days) < 1 / block
+    opens_run[0] = True
+    run_opened = np.maximum.accumulate(np.where(opens_run, rows, 0))  # the row where each day's run began
+    random_start = rng.integers(days, size=days)[run_opened]
+    return (random_start + rows - run_opened) % days
+
+
 def bootstrap_interval(returns, samples=10_000, block=21, seed=0):
     """95% interval for the annualised Sharpe ratio, from a stationary block bootstrap."""
     rng = np.random.default_rng(seed)
     values = returns.to_numpy()
-    days = np.arange(len(values))
     ratios = np.empty(samples)
     for i in range(samples):
-        new_block = rng.random(len(values)) < 1 / block
-        new_block[0] = True
-        opened = np.maximum.accumulate(np.where(new_block, days, 0))
-        sample = values[(rng.integers(len(values), size=len(values))[opened] + days - opened) % len(values)]
+        sample = values[resampled_rows(len(values), block, rng)]
         ratios[i] = sample.mean() / sample.std(ddof=1)
     return (np.quantile(ratios, [0.025, 0.975]) * bt.DAYS**0.5).tolist()
 
@@ -33,8 +42,7 @@ def evaluate(prices, variant, start):
     for name, target in targets.items():
         daily, traded = bt.run(prices, target)
         returns[name] = daily.loc[start:]
-        report[name] = bt.summary(returns[name], cash, cash) | {"yearly_turnover": traded.loc[start:].sum() / len(cash) * bt.DAYS}
-        del report[name]["information_ratio"]  # that was against cash; the real one is below
+        report[name] = bt.summary(returns[name], cash) | {"yearly_turnover": traded.loc[start:].sum() / len(cash) * bt.DAYS}
     active = returns["selected"] - returns["benchmark"]
     by_cost = {}
     for cost in COSTS:

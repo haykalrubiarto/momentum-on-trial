@@ -53,3 +53,51 @@ def test_deflated_sharpe_rejects_the_luckiest_of_many():
         hurdle = trial.expected_best_sharpe(per_day, 50)
         passed += trial.deflated_sharpe(per_day[best], hurdle, 1000, active[best].skew(), active[best].kurt() + 3) >= 0.95
     assert passed <= 4
+
+
+def test_active_statistics_by_hand():
+    rng = np.random.default_rng(9)
+    a, b = rng.standard_t(4, (2, 2000)) * 0.01
+    a, b = a - a.mean(), b - b.mean()
+    b -= a * (a @ b) / (a @ a)  # now a and b have no correlation at all
+    active = pd.DataFrame({0: a + 0.004, 1: 2 * a + 0.004, 2: b - 0.0025, 3: 2 * b - 0.005})
+    figures = trial.active_statistics(active, 0)
+    # Of the 6 pairs, two are perfect copies: average correlation 1/3, so 1/3 + 2/3 * 4 = 3 independent trials.
+    assert figures["average_correlation"] == pytest.approx(1 / 3)
+    assert figures["independent_trials"] == pytest.approx(3)
+    best = active[0]
+    away = (best - best.mean()) / best.std(ddof=0)
+    per_day = active.mean() / active.std()
+    hurdle = trial.expected_best_sharpe(per_day, 4)
+    by_hand = trial.deflated_sharpe(per_day[0], hurdle, 2000, (away**3).mean(), (away**4).mean())
+    assert 0.5 < by_hand < 0.95
+    assert figures["deflated_sharpe"] == pytest.approx(by_hand, abs=1e-4)
+
+
+def test_strength_matches_simulated_strategies():
+    days, hurdle = 2520, 0.4 / 252**0.5
+    figures = trial.strength(0.02, hurdle, days, 0, 3)
+    needed = figures["information_ratio_needed_to_pass"]
+    assert trial.deflated_sharpe(needed / 252**0.5, hurdle, days, 0, 3) >= 0.95
+    assert trial.deflated_sharpe((needed - 0.01) / 252**0.5, hurdle, days, 0, 3) < 0.95
+    # Give 4,000 made-up strategies a true yearly ratio of 0.5 and count how many reach the needed ratio.
+    returns = np.random.default_rng(10).normal(0.5 / 252**0.5, 1, (4000, days))
+    measured = returns.mean(axis=1) / returns.std(axis=1, ddof=1) * 252**0.5
+    assert figures["chance_of_passing_by_true_ratio"]["0.5"] == pytest.approx((measured >= needed).mean(), abs=0.02)
+
+
+def test_averages_by_setting_by_hand():
+    table = pd.DataFrame(trial.bt.VARIANTS)
+    table["information_ratio"] = np.where(table["held"] == 2, -0.1, 0.3)
+    rows = trial.averages_by_setting(table).set_index(["setting", "value"])
+    assert rows.loc[("held", 2)].tolist() == pytest.approx([-0.1, 0])
+    assert rows.loc[("skip", 1)].tolist() == pytest.approx([0.2, 0.75])
+
+
+def test_results_table_measures_against_the_benchmark():
+    returns, benchmark, cash = pd.Series([0.02, 0.05]), pd.Series([0.01, 0.02]), pd.Series([0.0, 0.0])
+    row = trial.results_table([(returns, pd.Series([1.0, 0.5]))], benchmark, cash).loc[0]
+    # The gaps are 0.01 and 0.03: 0.02 on average, each 0.01 away from it.
+    assert row["information_ratio"] == pytest.approx(0.02 / (2 * 0.01**2) ** 0.5 * 252**0.5)
+    assert row["yearly_turnover"] == pytest.approx(1.5 * 252 / 2)
+    assert row["held"] == trial.bt.VARIANTS[0]["held"]
