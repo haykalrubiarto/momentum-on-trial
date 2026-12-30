@@ -49,5 +49,6 @@ def test_page_covers_empty_short_and_long_records():
     held = bt.momentum_weights(prices, **SETTINGS).iloc[-1]
     record = forward.forward_returns(prices, SETTINGS)
     assert "Nothing has been recorded yet" in forward.page(record.iloc[:0], held, prices.index[-1])
+    assert ", 1 trading day, after costs" in forward.page(record.iloc[:1], held, prices.index[-1])
     assert "appear after one year" in forward.page(record, held, prices.index[-1])
     assert "Sharpe ratio over cash" in forward.page(pd.concat([record] * 3), held, prices.index[-1])

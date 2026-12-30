@@ -45,7 +45,7 @@ def page(record, holdings, checked):
         growth = (1 + record[["selected", "benchmark"]]).prod() - 1
         worst = record[["selected", "benchmark"]].apply(bt.max_drawdown)
         lines += [
-            f"**{record.index[0]:%d %B %Y} to {record.index[-1]:%d %B %Y}, {len(record)} trading days, after costs**",
+            f"**{record.index[0]:%d %B %Y} to {record.index[-1]:%d %B %Y}, {len(record)} trading {'day' if len(record) == 1 else 'days'}, after costs**",
             "",
             "| | Selected variant | Equal weight |",
             "|---|---|---|",

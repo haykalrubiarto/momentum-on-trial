@@ -159,7 +159,7 @@ function rows(body, table) {
     return row;
   }));
 }
-const MEASURES = [["Annual return", "annual_return", pct], ["Volatility", "volatility", pct], ["Sharpe ratio over cash", "sharpe", num], ["Maximum drawdown", "max_drawdown", pct], ["Yearly turnover", "yearly_turnover", times]];
+const MEASURES = [["Annual return", "annual_return", pct], ["Volatility", "volatility", pct], ["Sharpe ratio over cash", "sharpe", num], ["Maximum drawdown", "max_drawdown", pct], ["Yearly turnover, buys plus sells", "yearly_turnover", times]];
 
 function drawStrategy() {
   const v = variants[current], rank = order.indexOf(current) + 1;
