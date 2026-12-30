@@ -104,3 +104,10 @@ Added on 30 December 2026, after all results were known. No rule or verdict chan
 - `trial.py` now also works out how hard the deflated Sharpe test was to pass (`strength` in `results/development.json`) and averages the 256 results by setting (`results/by_setting.csv`).
 - "Turnover" counts both buys and sells, so replacing the whole portfolio is 2. The label now says so. The figures are the same.
 - The development results were saved again from freshly downloaded prices, which moved some figures in the sixth or seventh digit. The locked test result was left as first recorded.
+
+Added later on 30 December 2026, after a review of the code against these rules. No rule or verdict changed.
+
+- Results at the other four trading costs were only in the saved files. The README and the website now show them. `trial.py` also reruns the first two tests at each cost (`luck_tests_by_cost` in `results/development.json`), which decides nothing.
+- The live record now reports turnover from the first day. Volatility and the Sharpe ratio wait until it is a year long, because a few weeks of either are mostly noise.
+- `locked_test.py` no longer replaces the saved result when it is run again.
+- The development results were saved again from freshly downloaded prices, which moved some figures in the sixth or seventh digit. The locked test result was left as first recorded.
