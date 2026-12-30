@@ -92,7 +92,12 @@ function drawField() {
   const svg = $("field").firstChild;
   const nearest = event => {
     const box = svg.getBoundingClientRect(), px = event.clientX - box.left, py = event.clientY - box.top;
-    return dots.reduce((a, d) => { const g = Math.hypot(d.cx - px, d.cy - py); return g < a.g ? { g, d } : a; }, { g: 30 }).d;
+    let closest, shortest = 30; // further than 30 pixels from every dot counts as pointing at none
+    for (const d of dots) {
+      const distance = Math.hypot(d.cx - px, d.cy - py);
+      if (distance < shortest) { shortest = distance; closest = d; }
+    }
+    return closest;
   };
   let lit;
   const unlight = () => { lit?.circle.setAttribute("fill", PALE); lit = null; };
@@ -130,7 +135,12 @@ function lineChart(holder, lines, { label, top, step, from = 0 }) {
   };
   const clear = () => { cross.setAttribute("visibility", "hidden"); hideTip(); };
   const clamp = i => Math.max(0, Math.min(count - 1, i));
-  svg.addEventListener("pointermove", e => show(clamp(Math.round((e.clientX - svg.getBoundingClientRect().left - left) / (width - left - 4) * (count - 1))), e));
+  const monthAt = event => {
+    const across = event.clientX - svg.getBoundingClientRect().left - left; // pixels from the first month
+    const share = across / (width - left - 4);
+    return clamp(Math.round(share * (count - 1)));
+  };
+  svg.addEventListener("pointermove", event => show(monthAt(event), event));
   svg.addEventListener("pointerleave", clear);
   svg.addEventListener("blur", clear);
   svg.setAttribute("tabindex", 0);
@@ -163,8 +173,11 @@ const MEASURES = [["Annual return", "annual_return", pct], ["Volatility", "volat
 
 function drawStrategy() {
   const v = variants[current], rank = order.indexOf(current) + 1;
-  const verdict = v.information_ratio > 0 ? "It beat" : "It lost to";
-  $("standing").textContent = `${rank === 1 ? "The winner" : `Ranked ${rank} of 256`}, with an information ratio of ${num(v.information_ratio)}. ${verdict} equal weight for the risk it took${v.information_ratio > 0 ? `, but luck alone would be expected to produce a ${num(luckLine)}.` : "."}`;
+  const position = rank === 1 ? "The winner" : `Ranked ${rank} of 256`;
+  const verdict = v.information_ratio > 0
+    ? `It beat equal weight for the risk it took, but luck alone would be expected to produce a ${num(luckLine)}.`
+    : "It lost to equal weight for the risk it took.";
+  $("standing").textContent = `${position}, with an information ratio of ${num(v.information_ratio)}. ${verdict}`;
   const lines = [{ name: "This strategy", values: growth[current], colour: BLUE }, { name: "Equal weight", values: DATA.benchmark_growth.slice(0, growth[0].length), colour: EVEN }];
   legend($("legend"), lines);
   lineChart($("growth"), lines, { label: `Growth of $1 from July 2008 to December 2019: this strategy reached ${dollars(lines[0].values.at(-1))}, equal weight ${dollars(lines[1].values.at(-1))}.`, top: highest, step: 500 });
@@ -253,12 +266,14 @@ function rankAfter(inside) {
 let inside, place;
 function drawRanks() {
   const holder = $("ranks"), height = 250, base = height - 46, bins = DATA.rank_groups;
-  const { svg, width, add } = canvas(holder, height, `Where the chosen strategy ranked on the other half, over all 12,870 splits. It landed in the bottom half ${(tests.overfitting_probability * 100).toFixed(0)}% of the time.`);
-  const slot = width / 32, y = c => (base - 48) * c / Math.max(...bins), mine = Math.floor((place - 1) / 8);
+  const splits = bins.reduce((a, b) => a + b), group = variants.length / bins.length; // each bar covers `group` ranks
+  const allSplits = `over all ${splits.toLocaleString("en-GB")} splits`;
+  const { svg, width, add } = canvas(holder, height, `Where the chosen strategy ranked on the other half, ${allSplits}. It landed in the bottom half ${(tests.overfitting_probability * 100).toFixed(0)}% of the time.`);
+  const slot = width / bins.length, y = c => (base - 48) * c / Math.max(...bins), mine = Math.floor((place - 1) / group);
   bins.forEach((c, i) => {
     const bar = add("rect", { x: i * slot + 1, width: slot - 2, y: base - y(c), height: y(c), fill: i === mine ? BLUE : PALE });
     const zone = add("rect", { x: i * slot, width: slot, y: 0, height: base, fill: "transparent" });
-    zone.addEventListener("pointermove", e => { bar.style.opacity = 0.7; showTip(e, `${(c / 128.7).toFixed(1)}% of splits\nRank ${i * 8 + 1} to ${i * 8 + 8}`); });
+    zone.addEventListener("pointermove", e => { bar.style.opacity = 0.7; showTip(e, `${(c / splits * 100).toFixed(1)}% of splits\nRank ${i * group + 1} to ${(i + 1) * group}`); });
     zone.addEventListener("pointerleave", () => { bar.style.opacity = 1; hideTip(); });
   });
   add("line", { x1: 0, x2: width, y1: base, y2: base, stroke: "#b4bdc9" });
@@ -268,7 +283,7 @@ function drawRanks() {
   add("text", { x: width / 2 + 10, y: 14 }, `Bottom half: ${share.toFixed(0)}%`);
   add("text", { class: "tick", x: 0, y: base + 20 }, "1st");
   add("text", { class: "tick", x: width, y: base + 20, "text-anchor": "end" }, "256th");
-  add("text", { class: "tick", x: width / 2, y: base + 38, "text-anchor": "middle" }, "Rank on the other half, over all 12,870 splits");
+  add("text", { class: "tick", x: width / 2, y: base + 38, "text-anchor": "middle" }, `Rank on the other half, ${allSplits}`);
 }
 function shuffle() {
   const shuffled = Array.from({ length: N }, (_, b) => b).map(b => [Math.random(), b]).sort((a, b) => a[0] - b[0]).map(p => p[1]);
@@ -294,14 +309,20 @@ function drawLocked() {
 rows($("both"), MEASURES.map(([name, key, format]) => [name, ...[development, locked].flatMap(r => [format(r.selected[key]), format(r.benchmark[key])])]));
 const [from, to] = locked.information_ratio_95_interval;
 $("interval").textContent = `Seven years is short. The 95% interval for the winner’s information ratio runs from ${num(from)} to ${num(to)}, so the result means “not shown”, not “proven useless”.`;
+const later = locked.information_ratio_by_cost;
+rows($("costs"), Object.entries(development.selected_information_ratio_by_cost).map(([cost, ratio]) => [cost === "0.10%" ? "0.10% (the rule)" : cost, minus(ratio.toFixed(3)), minus(later[cost].toFixed(3))]));
+const byCost = Object.values(development.luck_tests_by_cost);
+const luckAlwaysFails = byCost.every(t => t.deflated_sharpe < DATA.pass_marks.deflated_sharpe && t.overfitting_probability >= DATA.pass_marks.overfitting_probability);
+$("costnote").textContent = "Trading for 0.05% or less would have put the winner just above zero after 2020." + (luckAlwaysFails ? " Tests 1 and 2 still fail at all five costs, even when each cost picks its own winner." : "");
 
 const result = (id, passed, text) => {
   const icon = node("svg", { width: 22, height: 22, viewBox: "0 0 22 22", "aria-hidden": true });
   icon.append(node("circle", { cx: 11, cy: 11, r: 11, fill: passed ? "#006c10" : "#c22f30" }), node("path", { d: passed ? "M6 11.5l3.4 3.4L16 8" : "M7 7l8 8M15 7l-8 8", stroke: "#fff", "stroke-width": 2.2, fill: "none", "stroke-linecap": "round" }));
   $(id).replaceChildren(icon, `${passed ? "Passed" : "Failed"}. ${text}`);
 };
-result("result1", tests.deflated_sharpe >= 0.95, `Deflated Sharpe ratio of ${num(tests.deflated_sharpe)}, and it needed at least 0.95.`);
-result("result2", tests.overfitting_probability < 0.05, `Picking the best backfired in ${(tests.overfitting_probability * 100).toFixed(0)}% of splits, and it needed under 5%.`);
+const marks = DATA.pass_marks;
+result("result1", tests.deflated_sharpe >= marks.deflated_sharpe, `Deflated Sharpe ratio of ${num(tests.deflated_sharpe)}, and it needed at least ${marks.deflated_sharpe}.`);
+result("result2", tests.overfitting_probability < marks.overfitting_probability, `Picking the best backfired in ${(tests.overfitting_probability * 100).toFixed(0)}% of splits, and it needed under ${marks.overfitting_probability * 100}%.`);
 result("result3", locked.information_ratio > 0, `Information ratio of ${num(locked.information_ratio)}, and it needed to be above zero.`);
 
 // The live record is read from the repository, so it is current without republishing this page.

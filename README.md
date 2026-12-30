@@ -30,6 +30,18 @@ An ordinary backtest would have shown only the first two columns here:
 | Maximum drawdown | -19.2% | -33.5% | -20.7% | -22.2% |
 | Yearly turnover, buys plus sells | 3.5x | 0.5x | 3.4x | 0.3x |
 
+The size of the trading cost decides which side of zero the 2020 to 2026 result falls on. I set 0.10% before running anything:
+
+| Cost of every dollar traded | Winner's information ratio, 2008-2019 | 2020-2026 |
+|---|---|---|
+| 0.00% | 0.197 | 0.029 |
+| 0.05% | 0.182 | 0.005 |
+| 0.10%, the one that counts | 0.167 | -0.019 |
+| 0.20% | 0.136 | -0.068 |
+| 0.30% | 0.105 | -0.116 |
+
+So with trading at 0.05% or cheaper, the winner would have passed the third test, barely. The first two tests fail at all five costs, even if each cost gets to pick its own winner: the deflated Sharpe ratio never gets above 0.28, and the overfitting probability never drops below 61%.
+
 The winner holds the five ETFs with the strongest 12-month return, skipping the latest month.
 
 Only 44 of the 256 versions beat equal weight in 2008-2019. The number of ETFs held made the biggest difference:
@@ -81,10 +93,10 @@ pip install -r requirements.txt
 
 python fetch_data.py     # download and check prices, needed before the rest
 python trial.py          # run all 256 strategies on 2008-2019
-python locked_test.py    # run the winner on 2020-2026
+python locked_test.py    # replay the winner on 2020-2026, without replacing the saved result
 python chart.py          # draw the chart above
 python site_data.py      # write the numbers behind the website
-python -m pytest         # run the 41 tests
+python -m pytest         # run the tests
 ```
 
 `forward.py` updates the live record. GitHub runs it every Saturday, so you don't need to.
@@ -99,7 +111,7 @@ Prices are daily closes from Yahoo Finance, adjusted for dividends and splits. `
 | `fetch_data.py`, `forward.py`, `chart.py`, `site_data.py` | Prices, live record, chart and website data |
 | `index.html`, `site/` | The website |
 
-The [tests](tests) scramble future prices to check that none of the 256 strategies can see them, compare the backtest with a slower day-by-day version, and check the deflated Sharpe ratio against the example in the original paper.
+The [tests](tests) scramble future prices to check that none of the 256 strategies can see them, compare the backtest with a slower day-by-day version, and check the deflated Sharpe ratio against the example in the original paper. One test fails if a number in the results tables above stops matching `results/`.
 
 ## References
 
