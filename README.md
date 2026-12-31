@@ -8,7 +8,7 @@ This Python project tests 256 versions of a momentum strategy on ten ETFs. It as
 
 ![Histogram of 256 momentum strategies by information ratio. Most are below zero. The best reached 0.17, against 0.40 expected from luck alone, and the same strategy got -0.02 in 2020 to 2026.](results/verdict.png)
 
-[Website](https://haykalrubiarto.github.io/momentum-on-trial/) · [The rules I set first](PROTOCOL.md) · [How the winner is doing now](LIVE.md)
+[Website](https://haykalrubiarto.github.io/momentum-on-trial/) · [The rules I set first](PROTOCOL.md) · [How the winner is doing now](LIVE.md) · [What I got wrong](LESSONS.md)
 
 ## Results
 
